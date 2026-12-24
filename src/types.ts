@@ -13,6 +13,9 @@ export interface Env {
 	 */
 	DB: D1Database;
 
+	/** Secret used to sign and encrypt authentication sessions. */
+	BETTER_AUTH_SECRET: string;
+
 	/**
 	 * Binding for static assets.
 	 */
