@@ -249,6 +249,19 @@ export default {
 		// Better Auth handles sign-up, sign-in, session lookup, and sign-out.
 		if (url.pathname === "/api/auth" || url.pathname.startsWith("/api/auth/")) {
 			try {
+				if (
+					url.pathname === "/api/auth/request-password-reset" &&
+					request.method === "POST" &&
+					!resolveResendApiKey(env)
+				) {
+					return Response.json(
+						{
+							code: "RESEND_NOT_CONFIGURED",
+							message: "Layanan email belum siap. Secret RESEND_API_KEY belum tersedia pada Worker Production.",
+						},
+						{ status: 503 },
+					);
+				}
 				const auth = getAuth(env, url.origin, ctx);
 				await ensureAuthDatabaseSchema(auth, env.DB);
 				return await auth.handler(request);
