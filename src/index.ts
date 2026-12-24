@@ -102,7 +102,94 @@ function resolveBetterAuthSecret(env: Env): string {
 		: processSecret;
 }
 
-function getAuth(env: Env, origin: string): AuthInstance {
+function resolveResendApiKey(env: Env): string {
+	const bindingKey = env.RESEND_API_KEY;
+	const processKey =
+		typeof process !== "undefined" &&
+		typeof process.env?.RESEND_API_KEY === "string"
+			? process.env.RESEND_API_KEY
+			: "";
+
+	return typeof bindingKey === "string" && bindingKey.length > 0
+		? bindingKey
+		: processKey;
+}
+
+function escapeHtml(value: string): string {
+	return value.replace(/[&<>"']/g, (character) => {
+		const entities: Record<string, string> = {
+			"&": "&amp;",
+			"<": "&lt;",
+			">": "&gt;",
+			'"': "&quot;",
+			"'": "&#39;",
+		};
+		return entities[character] || character;
+	});
+}
+
+async function sendPasswordResetEmail(
+	env: Env,
+	email: string,
+	name: string,
+	resetUrl: string,
+): Promise<void> {
+	const apiKey = resolveResendApiKey(env);
+	if (!apiKey) {
+		throw new Error("RESEND_API_KEY is not available to the Production Worker.");
+	}
+
+	const safeName = escapeHtml(name || "Pengguna TWIN AI");
+	const safeUrl = escapeHtml(resetUrl);
+	const response = await fetch("https://api.resend.com/emails", {
+		method: "POST",
+		headers: {
+			"Authorization": "Bearer " + apiKey,
+			"Content-Type": "application/json",
+		},
+		body: JSON.stringify({
+			from: "TWIN AI <noreply@mail.syahida.web.id>",
+			to: [email],
+			subject: "Atur ulang kata sandi TWIN AI",
+			html: [
+				'<!doctype html><html lang="id"><body style="margin:0;padding:32px 16px;background:#f4f6fb;font-family:Arial,sans-serif;color:#1e293b;">',
+				'<div style="max-width:560px;margin:0 auto;padding:32px;background:#ffffff;border:1px solid #e4e9f2;border-radius:16px;">',
+				'<h1 style="margin:0 0 18px;font-size:24px;">TWIN AI</h1>',
+				'<p>Halo ' + safeName + ',</p>',
+				'<p>Kami menerima permintaan untuk mengatur ulang kata sandi akun TWIN AI kamu.</p>',
+				'<p style="margin:28px 0;"><a href="' + safeUrl + '" style="display:inline-block;padding:13px 20px;border-radius:9px;background:#315ee8;color:#ffffff;text-decoration:none;font-weight:bold;">Atur ulang kata sandi</a></p>',
+				'<p>Jika tombol tidak bisa dibuka, salin dan tempel tautan berikut ke browser:</p>',
+				'<p style="overflow-wrap:anywhere;"><a href="' + safeUrl + '">' + safeUrl + '</a></p>',
+				'<p>Tautan ini hanya dapat digunakan sekali dan akan kedaluwarsa. Jika kamu tidak meminta pengaturan ulang kata sandi, abaikan email ini.</p>',
+				'<p style="margin-top:28px;color:#7b8798;font-size:12px;">TWIN AI · by Twin Energetic</p>',
+				'</div></body></html>',
+			].join(""),
+			text: [
+				"Halo " + (name || "Pengguna TWIN AI") + ",",
+				"",
+				"Kami menerima permintaan untuk mengatur ulang kata sandi akun TWIN AI kamu.",
+				"Buka tautan berikut untuk membuat kata sandi baru:",
+				resetUrl,
+				"",
+				"Jika kamu tidak meminta pengaturan ulang kata sandi, abaikan email ini.",
+				"TWIN AI · by Twin Energetic",
+			].join("\n"),
+		}),
+	});
+
+	const result = await response.json().catch(() => ({})) as {
+		message?: string;
+		name?: string;
+	};
+	if (!response.ok) {
+		const reason = typeof result.message === "string"
+			? result.message.slice(0, 240)
+			: "Resend returned HTTP " + response.status;
+		throw new Error("Resend could not send the password-reset email: " + reason);
+	}
+}
+
+function getAuth(env: Env, origin: string, ctx: ExecutionContext): AuthInstance {
 	const secret = resolveBetterAuthSecret(env);
 	if (!secret || secret.length < 32) {
 		throw new Error("BETTER_AUTH_SECRET is missing or too short.");
@@ -111,38 +198,42 @@ function getAuth(env: Env, origin: string): AuthInstance {
 		throw new Error("D1 database binding DB is not configured.");
 	}
 
-	let byOrigin = authInstances.get(env.DB);
-	if (!byOrigin) {
-		byOrigin = new Map<string, AuthInstance>();
-		authInstances.set(env.DB, byOrigin);
-	}
-
-	let auth = byOrigin.get(origin);
-	if (!auth) {
-		auth = betterAuth({
-			appName: "TWIN AI",
-			baseURL: origin,
-			basePath: "/api/auth",
-			secret,
-			database: env.DB,
-			trustedOrigins: [origin],
-			emailAndPassword: {
-				enabled: true,
-				minPasswordLength: 8,
-				maxPasswordLength: 128,
-				requireEmailVerification: false,
+	// Build a request-scoped auth instance so the email callback receives the
+	// correct Cloudflare ExecutionContext for waitUntil().
+	return betterAuth({
+		appName: "TWIN AI",
+		baseURL: origin,
+		basePath: "/api/auth",
+		secret,
+		database: env.DB,
+		trustedOrigins: [origin],
+		emailAndPassword: {
+			enabled: true,
+			minPasswordLength: 8,
+			maxPasswordLength: 128,
+			requireEmailVerification: false,
+			revokeSessionsOnPasswordReset: true,
+			sendResetPassword: async ({ user, url }) => {
+				ctx.waitUntil(
+					sendPasswordResetEmail(env, user.email, user.name, url).catch((error) => {
+						console.error(
+							"TWIN AI password-reset email delivery failed:",
+							error instanceof Error ? error.message : "Unknown email delivery error",
+						);
+					}),
+				);
 			},
-			advanced: {
-				useSecureCookies: origin.startsWith("https://"),
-				ipAddress: {
-					ipAddressHeaders: ["cf-connecting-ip"],
-				},
+			onPasswordReset: async () => {
+				console.info("TWIN AI password reset completed.");
 			},
-		});
-		byOrigin.set(origin, auth);
-	}
-
-	return auth;
+		},
+		advanced: {
+			useSecureCookies: origin.startsWith("https://"),
+			ipAddress: {
+				ipAddressHeaders: ["cf-connecting-ip"],
+			},
+		},
+	});
 }
 
 export default {
@@ -159,7 +250,7 @@ export default {
 		// Better Auth handles sign-up, sign-in, session lookup, and sign-out.
 		if (url.pathname === "/api/auth" || url.pathname.startsWith("/api/auth/")) {
 			try {
-				const auth = getAuth(env, url.origin);
+				const auth = getAuth(env, url.origin, ctx);
 				await ensureAuthDatabaseSchema(auth, env.DB);
 				return await auth.handler(request);
 			} catch (error) {
