@@ -333,8 +333,10 @@ async function submitAuthForm(event) {
 			);
 		} else if (modeAtSubmit === "reset") {
 			pendingResetToken = null;
+			currentUser = null;
 			window.history.replaceState({}, document.title, window.location.pathname);
 			authForm.reset();
+			updateAuthDialog();
 			setAuthMode("login");
 			setAuthFeedback("Kata sandi berhasil diperbarui. Silakan masuk dengan kata sandi baru.", "success");
 		} else {
