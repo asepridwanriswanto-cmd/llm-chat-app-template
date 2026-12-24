@@ -156,28 +156,6 @@ export default {
 	): Promise<Response> {
 		const url = new URL(request.url);
 
-		// Temporary, secret-safe runtime diagnostic. This reveals presence only,
-		// never the secret value, password, cookies, or database contents.
-		if (url.pathname === "/api/diagnostics/auth-config" && request.method === "GET") {
-			const envSecret =
-				typeof env.BETTER_AUTH_SECRET === "string" &&
-				env.BETTER_AUTH_SECRET.length >= 32;
-			const processSecret =
-				typeof process !== "undefined" &&
-				typeof process.env?.BETTER_AUTH_SECRET === "string" &&
-				process.env.BETTER_AUTH_SECRET.length >= 32;
-			return Response.json(
-				{
-					worker: "llm-chat-app-template",
-					envSecretAvailable: envSecret,
-					processEnvSecretAvailable: processSecret,
-					d1BindingAvailable: Boolean(env.DB),
-					authSecretAvailable: envSecret || processSecret,
-				},
-				{ headers: { "cache-control": "no-store" } },
-			);
-		}
-
 		// Better Auth handles sign-up, sign-in, session lookup, and sign-out.
 		if (url.pathname === "/api/auth" || url.pathname.startsWith("/api/auth/")) {
 			try {
