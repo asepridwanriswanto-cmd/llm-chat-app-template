@@ -14,6 +14,14 @@ const attachButton = document.getElementById("attach-button");
 const fileInput = document.getElementById("file-input");
 const attachmentList = document.getElementById("attachment-list");
 const fileStatus = document.getElementById("file-status");
+const historyToggle = document.getElementById("history-toggle");
+const historySidebar = document.getElementById("history-sidebar");
+const historyBackdrop = document.getElementById("history-backdrop");
+const historyClose = document.getElementById("history-close");
+const historyNewChat = document.getElementById("history-new-chat");
+const historyList = document.getElementById("history-list");
+const historyEmpty = document.getElementById("history-empty");
+const historyStorageNote = document.querySelector(".history-storage-note");
 
 const MAX_FILE_SIZE = 8 * 1024 * 1024;
 const MAX_ATTACHMENTS = 3;
@@ -21,11 +29,17 @@ const MAX_EXTRACTED_CHARS = 18000;
 const MAX_PDF_PAGES = 25;
 const MAX_SHEETS = 6;
 const MAX_ROWS_PER_SHEET = 250;
+const HISTORY_STORAGE_KEY = "twin-ai-conversations-v1";
+const MAX_SAVED_CONVERSATIONS = 20;
+const MAX_MESSAGES_PER_CONVERSATION = 24;
+const MAX_HISTORY_CHARACTERS = 1300000;
 
 let chatHistory = [];
 let attachments = [];
 let isProcessing = false;
 let isReadingFiles = false;
+let conversations = loadConversations();
+let activeConversationId = null;
 
 userInput.addEventListener("input", function () {
 	this.style.height = "auto";
@@ -41,6 +55,17 @@ userInput.addEventListener("keydown", function (event) {
 
 sendButton.addEventListener("click", sendMessage);
 newChatButton.addEventListener("click", startNewChat);
+historyToggle.addEventListener("click", openHistoryPanel);
+historyClose.addEventListener("click", closeHistoryPanel);
+historyBackdrop.addEventListener("click", closeHistoryPanel);
+historyNewChat.addEventListener("click", function () {
+	startNewChat();
+	closeHistoryPanel();
+});
+document.addEventListener("keydown", function (event) {
+	if (event.key === "Escape") closeHistoryPanel();
+});
+renderHistory();
 attachButton.addEventListener("click", function () {
 	if (!isProcessing && !isReadingFiles) fileInput.click();
 });
@@ -67,6 +92,7 @@ function setFileStatus(message, isError) {
 function startNewChat() {
 	if (isProcessing || isReadingFiles) return;
 	chatHistory = [];
+	activeConversationId = null;
 	attachments = [];
 	chatMessages.replaceChildren();
 	welcomeScreen.classList.remove("hidden");
@@ -74,9 +100,267 @@ function startNewChat() {
 	userInput.value = "";
 	userInput.style.height = "auto";
 	renderAttachments();
+	renderHistory();
 	setFileStatus("File dibaca di browser; teksnya dikirim ke AI saat kamu mengirim pesan.", false);
 	userInput.focus();
 	chatWindow.scrollTop = 0;
+}
+
+function createConversationId() {
+	if (window.crypto && typeof window.crypto.randomUUID === "function") {
+		return window.crypto.randomUUID();
+	}
+	return "twin-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10);
+}
+
+function loadConversations() {
+	try {
+		const raw = localStorage.getItem(HISTORY_STORAGE_KEY);
+		if (!raw) return [];
+		const parsed = JSON.parse(raw);
+		if (!Array.isArray(parsed)) return [];
+
+		return parsed
+			.filter(function (item) {
+				return item && typeof item.id === "string" && Array.isArray(item.messages);
+			})
+			.map(function (item) {
+				return {
+					id: item.id,
+					title: typeof item.title === "string" && item.title.trim() ? item.title.slice(0, 70) : "Percakapan",
+					createdAt: Number(item.createdAt) || Date.now(),
+					updatedAt: Number(item.updatedAt) || Number(item.createdAt) || Date.now(),
+					messages: item.messages
+						.filter(function (message) {
+							return message &&
+								(message.role === "user" || message.role === "assistant") &&
+								typeof message.content === "string";
+						})
+						.slice(-MAX_MESSAGES_PER_CONVERSATION)
+						.map(function (message) {
+							return {
+								role: message.role,
+								content: message.content,
+								displayContent: typeof message.displayContent === "string" ? message.displayContent : message.content,
+								attachments: Array.isArray(message.attachments)
+									? message.attachments.filter(function (name) { return typeof name === "string"; }).slice(0, MAX_ATTACHMENTS)
+									: []
+							};
+						})
+				};
+			})
+			.sort(function (a, b) { return b.updatedAt - a.updatedAt; })
+			.slice(0, MAX_SAVED_CONVERSATIONS);
+	} catch (error) {
+		console.warn("TWIN AI: riwayat tidak dapat dibaca dari browser.", error);
+		return [];
+	}
+}
+
+function saveConversations() {
+	conversations.sort(function (a, b) { return b.updatedAt - a.updatedAt; });
+	conversations = conversations.slice(0, MAX_SAVED_CONVERSATIONS);
+
+	let serialized = JSON.stringify(conversations);
+	while (serialized.length > MAX_HISTORY_CHARACTERS) {
+		const removableIndex = conversations.findIndex(function (item) {
+			return item.id !== activeConversationId;
+		});
+		if (removableIndex >= 0) {
+			conversations.splice(removableIndex, 1);
+		} else {
+			const active = conversations.find(function (item) { return item.id === activeConversationId; });
+			if (!active || active.messages.length <= 2) break;
+			active.messages.splice(0, 2);
+		}
+		serialized = JSON.stringify(conversations);
+	}
+
+	try {
+		localStorage.setItem(HISTORY_STORAGE_KEY, serialized);
+	} catch (error) {
+		console.warn("TWIN AI: penyimpanan riwayat browser penuh atau tidak tersedia.", error);
+		if (historyStorageNote) {
+			historyStorageNote.textContent = "Penyimpanan browser penuh/tidak tersedia. Sebagian riwayat mungkin tidak tersimpan.";
+		}
+	}
+	renderHistory();
+}
+
+function makeConversationTitle(message, fileNames) {
+	if (fileNames && fileNames.length && (!message || message.toLowerCase().includes("baca dan analisis dokumen"))) {
+		return "Analisis: " + fileNames[0];
+	}
+	const clean = String(message || "Percakapan baru").replace(/\s+/g, " ").trim();
+	return clean.length > 48 ? clean.slice(0, 45) + "..." : clean;
+}
+
+function ensureActiveConversation(firstMessage, fileNames) {
+	if (activeConversationId) {
+		const existing = conversations.find(function (item) { return item.id === activeConversationId; });
+		if (existing) return existing;
+	}
+
+	const now = Date.now();
+	const conversation = {
+		id: createConversationId(),
+		title: makeConversationTitle(firstMessage, fileNames),
+		createdAt: now,
+		updatedAt: now,
+		messages: []
+	};
+	activeConversationId = conversation.id;
+	conversations.unshift(conversation);
+	return conversation;
+}
+
+function saveActiveConversation() {
+	if (!activeConversationId) return;
+	const conversation = conversations.find(function (item) { return item.id === activeConversationId; });
+	if (!conversation) return;
+
+	conversation.messages = chatHistory.slice(-MAX_MESSAGES_PER_CONVERSATION).map(function (message) {
+		return {
+			role: message.role,
+			content: message.content,
+			displayContent: typeof message.displayContent === "string" ? message.displayContent : message.content,
+			attachments: Array.isArray(message.attachments) ? message.attachments.slice(0, MAX_ATTACHMENTS) : []
+		};
+	});
+	conversation.updatedAt = Date.now();
+	saveConversations();
+}
+
+function formatHistoryDate(timestamp) {
+	const date = new Date(timestamp);
+	if (Number.isNaN(date.getTime())) return "";
+	return date.toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
+}
+
+function renderHistory() {
+	if (!historyList || !historyEmpty) return;
+	historyList.replaceChildren();
+
+	const sorted = conversations.slice().sort(function (a, b) { return b.updatedAt - a.updatedAt; });
+	historyEmpty.classList.toggle("hidden", sorted.length > 0);
+
+	sorted.forEach(function (conversation) {
+		const item = document.createElement("div");
+		item.className = "history-item" + (conversation.id === activeConversationId ? " active" : "");
+
+		const openButton = document.createElement("button");
+		openButton.type = "button";
+		openButton.className = "history-item-main";
+		openButton.title = "Buka percakapan";
+		openButton.addEventListener("click", function () {
+			openConversation(conversation.id);
+		});
+
+		const title = document.createElement("span");
+		title.className = "history-item-title";
+		title.textContent = conversation.title;
+		openButton.appendChild(title);
+
+		const meta = document.createElement("span");
+		meta.className = "history-item-meta";
+		meta.textContent = formatHistoryDate(conversation.updatedAt) + " · " + Math.ceil(conversation.messages.length / 2) + " pesan";
+		openButton.appendChild(meta);
+		item.appendChild(openButton);
+
+		const actions = document.createElement("div");
+		actions.className = "history-item-actions";
+
+		const renameButton = document.createElement("button");
+		renameButton.type = "button";
+		renameButton.textContent = "Ganti judul";
+		renameButton.addEventListener("click", function () {
+			const proposed = window.prompt("Masukkan judul percakapan:", conversation.title);
+			if (proposed === null) return;
+			const clean = proposed.trim().slice(0, 70);
+			if (!clean) {
+				window.alert("Judul tidak boleh kosong.");
+				return;
+			}
+			conversation.title = clean;
+			conversation.updatedAt = Date.now();
+			saveConversations();
+		});
+		actions.appendChild(renameButton);
+
+		const deleteButton = document.createElement("button");
+		deleteButton.type = "button";
+		deleteButton.className = "delete";
+		deleteButton.textContent = "Hapus";
+		deleteButton.addEventListener("click", function () {
+			const confirmed = window.confirm('Hapus percakapan "' + conversation.title + '" dari browser ini?');
+			if (!confirmed) return;
+			conversations = conversations.filter(function (item) { return item.id !== conversation.id; });
+			if (activeConversationId === conversation.id) {
+				activeConversationId = null;
+				chatHistory = [];
+				attachments = [];
+				chatMessages.replaceChildren();
+				welcomeScreen.classList.remove("hidden");
+				renderAttachments();
+			}
+			saveConversations();
+		});
+		actions.appendChild(deleteButton);
+		item.appendChild(actions);
+		historyList.appendChild(item);
+	});
+}
+
+function openHistoryPanel() {
+	historySidebar.classList.add("open");
+	historyBackdrop.classList.add("visible");
+	historySidebar.setAttribute("aria-hidden", "false");
+	historyToggle.setAttribute("aria-expanded", "true");
+	document.body.style.overflow = "hidden";
+}
+
+function closeHistoryPanel() {
+	if (!historySidebar) return;
+	historySidebar.classList.remove("open");
+	historyBackdrop.classList.remove("visible");
+	historySidebar.setAttribute("aria-hidden", "true");
+	historyToggle.setAttribute("aria-expanded", "false");
+	document.body.style.overflow = "";
+}
+
+function openConversation(conversationId) {
+	if (isProcessing || isReadingFiles) return;
+	const conversation = conversations.find(function (item) { return item.id === conversationId; });
+	if (!conversation) return;
+
+	activeConversationId = conversation.id;
+	chatHistory = conversation.messages.map(function (message) {
+		return {
+			role: message.role,
+			content: message.content,
+			displayContent: message.displayContent,
+			attachments: Array.isArray(message.attachments) ? message.attachments.slice() : []
+		};
+	});
+	attachments = [];
+	chatMessages.replaceChildren();
+	welcomeScreen.classList.toggle("hidden", chatHistory.length > 0);
+	typingIndicator.classList.remove("visible");
+	userInput.value = "";
+	userInput.style.height = "auto";
+	renderAttachments();
+
+	chatHistory.forEach(function (message) {
+		const displayText = message.displayContent || message.content;
+		const element = createMessage(message.role, displayText, message.attachments);
+		if (message.role === "assistant") renderAssistantMarkdown(element, displayText);
+	});
+
+	setFileStatus("Percakapan dibuka. Konteks dokumen yang pernah dikirim ikut disimpan pada riwayat ini.", false);
+	renderHistory();
+	closeHistoryPanel();
+	chatWindow.scrollTop = chatWindow.scrollHeight;
+	userInput.focus();
 }
 
 function createMessage(role, content, fileNames) {
@@ -448,10 +732,17 @@ async function sendMessage() {
 	welcomeScreen.classList.add("hidden");
 
 	const fileNames = selectedAttachments.map(function (item) { return item.name; });
+	const conversation = ensureActiveConversation(visibleMessage, fileNames);
 	createMessage("user", visibleMessage, fileNames);
 
 	const fullMessage = visibleMessage + buildDocumentContext(selectedAttachments);
-	chatHistory.push({ role: "user", content: fullMessage });
+	chatHistory.push({
+		role: "user",
+		content: fullMessage,
+		displayContent: visibleMessage,
+		attachments: fileNames
+	});
+	saveActiveConversation();
 
 	attachments = [];
 	renderAttachments();
@@ -534,7 +825,8 @@ async function sendMessage() {
 		}
 
 		if (responseText.trim()) {
-			chatHistory.push({ role: "assistant", content: responseText });
+			chatHistory.push({ role: "assistant", content: responseText, displayContent: responseText });
+			saveActiveConversation();
 			renderResponse();
 		} else {
 			assistantContent.textContent = "Maaf, belum ada jawaban yang diterima. Silakan coba kirim ulang pertanyaanmu.";
