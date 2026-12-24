@@ -16,6 +16,9 @@ export interface Env {
 	/** Secret used to sign and encrypt authentication sessions. */
 	BETTER_AUTH_SECRET: string;
 
+	/** API key used to send transactional email through Resend. */
+	RESEND_API_KEY: string;
+
 	/**
 	 * Binding for static assets.
 	 */
