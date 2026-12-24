@@ -9,6 +9,11 @@ export interface Env {
 	AI: Ai;
 
 	/**
+	 * Binding for the TWIN AI conversation and account database.
+	 */
+	DB: D1Database;
+
+	/**
 	 * Binding for static assets.
 	 */
 	ASSETS: { fetch: (request: Request) => Promise<Response> };
