@@ -509,8 +509,8 @@
 				z-index: 40;
 				top: 92px;
 				bottom: 22px;
-				left: max(16px, calc((100vw - 1060px) / 2));
-				width: 292px;
+				left: 16px;
+				width: min(292px, calc(100vw - 32px));
 				display: flex;
 				flex-direction: column;
 				padding: 15px;
@@ -519,9 +519,15 @@
 				background: #fff;
 				box-shadow: 0 20px 65px rgba(20, 35, 70, .2);
 				transform: translateX(calc(-100% - 25px));
-				transition: transform .22s ease;
+				visibility: hidden;
+				pointer-events: none;
+				transition: transform .22s ease, visibility .22s ease;
 			}
-			.history-sidebar.open { transform: translateX(0); }
+			.history-sidebar.open {
+				transform: translateX(0);
+				visibility: visible;
+				pointer-events: auto;
+			}
 			.history-sidebar-header {
 				display: flex;
 				align-items: center;
