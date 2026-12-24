@@ -86,8 +86,12 @@ async function handleChatRequest(
 				{ role: "system", content: SYSTEM_PROMPT },
 				...userMessages,
 			],
-			max_tokens: 1024,
+			max_completion_tokens: 2048,
 			stream: true,
+			chat_template_kwargs: {
+				enable_thinking: false,
+				clear_thinking: true,
+			},
 		} satisfies AiTextGenerationInput & { stream: true };
 
 		const stream = await env.AI.run<typeof MODEL_ID>(MODEL_ID, inputs);
