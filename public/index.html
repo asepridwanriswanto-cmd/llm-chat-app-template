@@ -583,6 +583,18 @@
 			.auth-feedback { min-height: 16px; color: #68758d; font-size: 11px; line-height: 1.5; }
 			.auth-feedback.error { color: #b54747; }
 			.auth-feedback.success { color: #238052; }
+			.auth-secondary-action {
+				justify-self: center;
+				padding: 3px 6px;
+				border: 0;
+				background: transparent;
+				color: var(--blue);
+				font-size: 11px;
+				font-weight: 650;
+				cursor: pointer;
+			}
+			.auth-secondary-action:hover { text-decoration: underline; }
+
 			.auth-note {
 				margin: 15px 0 0;
 				padding-top: 12px;
@@ -911,23 +923,29 @@
 						<label for="auth-name">Nama</label>
 						<input id="auth-name" name="name" type="text" maxlength="70" autocomplete="name" placeholder="Nama kamu" />
 					</div>
-					<div class="auth-field">
+					<div class="auth-field" id="auth-email-field">
 						<label for="auth-email">Alamat email</label>
 						<input id="auth-email" name="email" type="email" maxlength="254" required autocomplete="email" placeholder="nama@email.com" />
 					</div>
-					<div class="auth-field">
-						<label for="auth-password">Kata sandi</label>
+					<div class="auth-field" id="auth-password-field">
+						<label for="auth-password" id="auth-password-label">Kata sandi</label>
 						<input id="auth-password" name="password" type="password" minlength="8" maxlength="128" required autocomplete="current-password" placeholder="Minimal 8 karakter" />
+					</div>
+					<div class="auth-field hidden" id="auth-confirm-field">
+						<label for="auth-confirm-password">Ulangi kata sandi baru</label>
+						<input id="auth-confirm-password" name="confirmPassword" type="password" minlength="8" maxlength="128" autocomplete="new-password" placeholder="Ketik ulang kata sandi baru" />
 					</div>
 					<div class="auth-feedback" id="auth-feedback" role="status" aria-live="polite"></div>
 					<button class="auth-submit" id="auth-submit" type="submit">Masuk</button>
+					<button class="auth-secondary-action hidden" id="auth-forgot-link" type="button">Lupa kata sandi?</button>
+					<button class="auth-secondary-action hidden" id="auth-back-login" type="button">Kembali ke Masuk</button>
 				</form>
 				<div class="auth-current hidden" id="auth-current">
 					<strong id="auth-current-name"></strong>
 					<p id="auth-current-email"></p>
 					<button class="auth-logout" id="auth-logout" type="button">Keluar dari akun</button>
 				</div>
-				<p class="auth-note">Pendaftaran menggunakan email dan kata sandi. Verifikasi email serta fitur lupa kata sandi belum tersedia karena layanan email belum dikonfigurasi.</p>
+				<p class="auth-note">Jangan bagikan kata sandi atau tautan pemulihan kepada siapa pun. Jika kamu meminta reset kata sandi, periksa kotak masuk dan folder spam email.</p>
 			</div>
 		</dialog>
 
