@@ -7,6 +7,7 @@
  * @license MIT
  */
 import { betterAuth } from "better-auth";
+import { getMigrations } from "better-auth/db/migration";
 import { Env, ChatMessage } from "./types";
 
 // Model ID for Workers AI model
@@ -36,6 +37,57 @@ const SYSTEM_PROMPT = [
 
 type AuthInstance = ReturnType<typeof betterAuth>;
 const authInstances = new WeakMap<D1Database, Map<string, AuthInstance>>();
+const authSchemaMigrations = new WeakMap<D1Database, Promise<void>>();
+
+async function ensureAuthDatabaseSchema(
+	auth: AuthInstance,
+	database: D1Database,
+): Promise<void> {
+	const existingMigration = authSchemaMigrations.get(database);
+	if (existingMigration) {
+		await existingMigration;
+		return;
+	}
+
+	const migration = (async () => {
+		const plan = await getMigrations(auth.options);
+		if (plan.schemaProblems.length > 0) {
+			throw new Error(
+				"Unsafe Better Auth database schema: " + plan.schemaProblems.join("; "),
+			);
+		}
+		if (plan.unsafeChanges.length > 0) {
+			throw new Error(
+				"Better Auth database migration requires manual review: " +
+					plan.unsafeChanges.join("; "),
+			);
+		}
+
+		const needsMigration =
+			plan.toBeCreated.length > 0 ||
+			plan.toBeAdded.length > 0 ||
+			plan.toBeAddedIndexes.length > 0;
+
+		if (needsMigration) {
+			await plan.runMigrations();
+		}
+
+		console.info("TWIN AI authentication database is ready.", {
+			createdTables: plan.toBeCreated.map((item) => item.table),
+			updatedTables: plan.toBeAdded.map((item) => item.table),
+			createdIndexes: plan.toBeAddedIndexes.map((item) => item.name),
+		});
+	})();
+
+	authSchemaMigrations.set(database, migration);
+	try {
+		await migration;
+	} catch (error) {
+		authSchemaMigrations.delete(database);
+		throw error;
+	}
+}
+
 
 function getAuth(env: Env, origin: string): AuthInstance {
 	if (!env.BETTER_AUTH_SECRET || env.BETTER_AUTH_SECRET.length < 32) {
@@ -93,11 +145,20 @@ export default {
 		// Better Auth handles sign-up, sign-in, session lookup, and sign-out.
 		if (url.pathname === "/api/auth" || url.pathname.startsWith("/api/auth/")) {
 			try {
-				return await getAuth(env, url.origin).handler(request);
+				const auth = getAuth(env, url.origin);
+				await ensureAuthDatabaseSchema(auth, env.DB);
+				return await auth.handler(request);
 			} catch (error) {
-				console.error("TWIN AI authentication is not configured:", error);
+				const details =
+					error instanceof Error
+						? { name: error.name, message: error.message }
+						: { name: "UnknownError", message: String(error) };
+				console.error("TWIN AI authentication request failed:", details);
 				return Response.json(
-					{ message: "Layanan akun belum siap. Periksa konfigurasi secret dan database." },
+					{
+						code: "AUTH_SETUP_FAILED",
+						message: "Layanan akun TWIN AI belum siap. Kode: AUTH_SETUP_FAILED.",
+					},
 					{ status: 503 },
 				);
 			}
