@@ -154,10 +154,17 @@ export default {
 						? { name: error.name, message: error.message }
 						: { name: "UnknownError", message: String(error) };
 				console.error("TWIN AI authentication request failed:", details);
-				const safeDetails =
-					error instanceof Error
-						? error.message.replace(/BETTER_AUTH_SECRET[^.]*\.?/gi, "Konfigurasi secret bermasalah.").slice(0, 320)
-						: "Penyebab tidak dapat diidentifikasi.";
+				const configuredSecret =
+					typeof env.BETTER_AUTH_SECRET === "string"
+						? env.BETTER_AUTH_SECRET
+						: "";
+				const safeDetails = !configuredSecret
+					? "Secret BETTER_AUTH_SECRET belum terbaca oleh Worker Production. Pastikan secret disimpan pada Worker llm-chat-app-template di lingkungan Production."
+					: configuredSecret.length < 32
+						? "Secret BETTER_AUTH_SECRET terbaca, tetapi panjangnya kurang dari 32 karakter. Ganti dengan secret acak minimal 32 karakter."
+						: error instanceof Error
+							? error.message.replace(/BETTER_AUTH_SECRET[^.]*\.?/gi, "Validasi secret oleh Better Auth gagal.").slice(0, 320)
+							: "Penyebab tidak dapat diidentifikasi.";
 				return Response.json(
 					{
 						code: "AUTH_SETUP_FAILED",
