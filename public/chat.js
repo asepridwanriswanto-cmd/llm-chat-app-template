@@ -1,6 +1,7 @@
 /**
  * TWIN AI frontend
- * Handles chat history, prompt suggestions, and streamed Workers AI responses.
+ * Handles chat history, prompt suggestions, safe Markdown display,
+ * and streamed Workers AI responses.
  */
 
 const chatWindow = document.getElementById("chat-window");
@@ -61,16 +62,151 @@ function createMessage(role, content) {
 	const bubble = document.createElement("div");
 	bubble.className = "message-bubble";
 
-	const paragraph = document.createElement("p");
-	paragraph.textContent = content || "";
+	const contentElement = document.createElement(role === "user" ? "p" : "div");
+	if (role === "assistant") contentElement.className = "message-content";
+	contentElement.textContent = content || "";
 
-	bubble.appendChild(paragraph);
+	bubble.appendChild(contentElement);
 	wrapper.appendChild(label);
 	wrapper.appendChild(bubble);
 	chatMessages.appendChild(wrapper);
 	chatWindow.scrollTop = chatWindow.scrollHeight;
 
-	return paragraph;
+	return contentElement;
+}
+
+/**
+ * Render a safe Markdown subset with DOM nodes and textContent.
+ * Model output is never inserted as raw HTML.
+ */
+function renderAssistantMarkdown(container, markdown) {
+	container.replaceChildren();
+
+	const lines = String(markdown || "").replace(/\r\n?/g, "\n").split("\n");
+	const fence = String.fromCharCode(96, 96, 96);
+	let paragraphLines = [];
+	let activeList = null;
+	let activeListType = "";
+	let codeLines = [];
+	let inCodeBlock = false;
+
+	function flushParagraph() {
+		if (!paragraphLines.length) return;
+		const paragraph = document.createElement("p");
+		appendInlineMarkdown(paragraph, paragraphLines.join(" "));
+		container.appendChild(paragraph);
+		paragraphLines = [];
+	}
+
+	function closeList() {
+		activeList = null;
+		activeListType = "";
+	}
+
+	function flushCode() {
+		const pre = document.createElement("pre");
+		const code = document.createElement("code");
+		code.textContent = codeLines.join("\n");
+		pre.appendChild(code);
+		container.appendChild(pre);
+		codeLines = [];
+	}
+
+	for (const line of lines) {
+		if (line.trim().startsWith(fence)) {
+			flushParagraph();
+			closeList();
+			if (inCodeBlock) {
+				flushCode();
+				inCodeBlock = false;
+			} else {
+				inCodeBlock = true;
+			}
+			continue;
+		}
+
+		if (inCodeBlock) {
+			codeLines.push(line);
+			continue;
+		}
+
+		if (!line.trim()) {
+			flushParagraph();
+			closeList();
+			continue;
+		}
+
+		const heading = line.match(/^(#{1,3})\s+(.+)$/);
+		if (heading) {
+			flushParagraph();
+			closeList();
+			const level = Math.min(heading[1].length + 1, 4);
+			const element = document.createElement("h" + level);
+			appendInlineMarkdown(element, heading[2]);
+			container.appendChild(element);
+			continue;
+		}
+
+		const unordered = line.match(/^\s*[-*]\s+(.+)$/);
+		const ordered = line.match(/^\s*\d+[.)]\s+(.+)$/);
+		if (unordered || ordered) {
+			flushParagraph();
+			const type = unordered ? "ul" : "ol";
+			if (!activeList || activeListType !== type) {
+				closeList();
+				activeList = document.createElement(type);
+				activeListType = type;
+				container.appendChild(activeList);
+			}
+			const item = document.createElement("li");
+			appendInlineMarkdown(item, (unordered || ordered)[1]);
+			activeList.appendChild(item);
+			continue;
+		}
+
+		const quote = line.match(/^\s*>\s*(.*)$/);
+		if (quote) {
+			flushParagraph();
+			closeList();
+			const blockquote = document.createElement("blockquote");
+			appendInlineMarkdown(blockquote, quote[1]);
+			container.appendChild(blockquote);
+			continue;
+		}
+
+		closeList();
+		paragraphLines.push(line.trim());
+	}
+
+	flushParagraph();
+	if (inCodeBlock && codeLines.length) flushCode();
+}
+
+/**
+ * Inline formatting: bold and italic.
+ * All text is inserted with textContent, never innerHTML.
+ */
+function appendInlineMarkdown(parent, text) {
+	const pattern = /(\*\*[^*]+\*\*|\*[^*\n]+\*)/g;
+	let lastIndex = 0;
+	let match;
+
+	while ((match = pattern.exec(text)) !== null) {
+		if (match.index > lastIndex) {
+			parent.appendChild(document.createTextNode(text.slice(lastIndex, match.index)));
+		}
+
+		const token = match[0];
+		const isBold = token.startsWith("**");
+		const element = document.createElement(isBold ? "strong" : "em");
+		element.textContent = isBold ? token.slice(2, -2) : token.slice(1, -1);
+		parent.appendChild(element);
+		lastIndex = pattern.lastIndex;
+	}
+
+	if (lastIndex < text.length) {
+		parent.appendChild(document.createTextNode(text.slice(lastIndex)));
+	}
 }
 
 async function sendMessage() {
@@ -89,7 +225,7 @@ async function sendMessage() {
 	userInput.style.height = "auto";
 	typingIndicator.classList.add("visible");
 
-	const assistantText = createMessage("assistant", "");
+	const assistantContent = createMessage("assistant", "");
 
 	try {
 		const response = await fetch("/api/chat", {
@@ -116,7 +252,7 @@ async function sendMessage() {
 		let streamFinished = false;
 
 		function renderResponse() {
-			assistantText.textContent = responseText;
+			renderAssistantMarkdown(assistantContent, responseText);
 			chatWindow.scrollTop = chatWindow.scrollHeight;
 		}
 
@@ -163,12 +299,13 @@ async function sendMessage() {
 
 		if (responseText.trim()) {
 			chatHistory.push({ role: "assistant", content: responseText });
+			renderResponse();
 		} else {
-			assistantText.textContent = "Maaf, belum ada jawaban yang diterima. Silakan coba kirim ulang pertanyaanmu.";
+			assistantContent.textContent = "Maaf, belum ada jawaban yang diterima. Silakan coba kirim ulang pertanyaanmu.";
 		}
 	} catch (error) {
 		console.error("TWIN AI request failed:", error);
-		assistantText.textContent = "Maaf, TWIN AI belum dapat memproses pesan ini. Periksa koneksi atau coba lagi beberapa saat.";
+		assistantContent.textContent = "Maaf, TWIN AI belum dapat memproses pesan ini. Periksa koneksi atau coba lagi beberapa saat.";
 	} finally {
 		typingIndicator.classList.remove("visible");
 		isProcessing = false;
