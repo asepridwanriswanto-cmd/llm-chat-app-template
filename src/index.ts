@@ -154,10 +154,14 @@ export default {
 						? { name: error.name, message: error.message }
 						: { name: "UnknownError", message: String(error) };
 				console.error("TWIN AI authentication request failed:", details);
+				const safeDetails =
+					error instanceof Error
+						? error.message.replace(/BETTER_AUTH_SECRET[^.]*\.?/gi, "Konfigurasi secret bermasalah.").slice(0, 320)
+						: "Penyebab tidak dapat diidentifikasi.";
 				return Response.json(
 					{
 						code: "AUTH_SETUP_FAILED",
-						message: "Layanan akun TWIN AI belum siap. Kode: AUTH_SETUP_FAILED.",
+						message: "Layanan akun TWIN AI belum siap: " + safeDetails,
 					},
 					{ status: 503 },
 				);
