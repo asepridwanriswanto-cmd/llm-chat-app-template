@@ -22,6 +22,23 @@ const historyNewChat = document.getElementById("history-new-chat");
 const historyList = document.getElementById("history-list");
 const historyEmpty = document.getElementById("history-empty");
 const historyStorageNote = document.querySelector(".history-storage-note");
+const authToggle = document.getElementById("auth-toggle");
+const authDialog = document.getElementById("auth-dialog");
+const authClose = document.getElementById("auth-close");
+const authTabs = document.getElementById("auth-tabs");
+const authLoginTab = document.getElementById("auth-login-tab");
+const authSignupTab = document.getElementById("auth-signup-tab");
+const authForm = document.getElementById("auth-form");
+const authNameField = document.getElementById("auth-name-field");
+const authNameInput = document.getElementById("auth-name");
+const authEmailInput = document.getElementById("auth-email");
+const authPasswordInput = document.getElementById("auth-password");
+const authSubmit = document.getElementById("auth-submit");
+const authFeedback = document.getElementById("auth-feedback");
+const authCurrent = document.getElementById("auth-current");
+const authCurrentName = document.getElementById("auth-current-name");
+const authCurrentEmail = document.getElementById("auth-current-email");
+const authLogout = document.getElementById("auth-logout");
 
 const MAX_FILE_SIZE = 8 * 1024 * 1024;
 const MAX_ATTACHMENTS = 3;
@@ -40,6 +57,9 @@ let isProcessing = false;
 let isReadingFiles = false;
 let conversations = loadConversations();
 let activeConversationId = null;
+let currentUser = null;
+let authMode = "login";
+let authBusy = false;
 
 userInput.addEventListener("input", function () {
 	this.style.height = "auto";
@@ -66,6 +86,23 @@ document.addEventListener("keydown", function (event) {
 	if (event.key === "Escape") closeHistoryPanel();
 });
 renderHistory();
+
+authToggle.addEventListener("click", async function () {
+	await refreshAuthState();
+	updateAuthDialog();
+	if (!authDialog.open) authDialog.showModal();
+});
+authClose.addEventListener("click", function () {
+	if (authDialog.open) authDialog.close();
+});
+authLoginTab.addEventListener("click", function () { setAuthMode("login"); });
+authSignupTab.addEventListener("click", function () { setAuthMode("signup"); });
+authForm.addEventListener("submit", submitAuthForm);
+authLogout.addEventListener("click", signOutCurrentUser);
+authDialog.addEventListener("click", function (event) {
+	if (event.target === authDialog) authDialog.close();
+});
+refreshAuthState();
 attachButton.addEventListener("click", function () {
 	if (!isProcessing && !isReadingFiles) fileInput.click();
 });
@@ -83,6 +120,149 @@ document.querySelectorAll(".suggestion-card").forEach(function (button) {
 		sendMessage();
 	});
 });
+
+function setAuthFeedback(message, type) {
+	authFeedback.textContent = message || "";
+	authFeedback.classList.toggle("error", type === "error");
+	authFeedback.classList.toggle("success", type === "success");
+}
+
+function setAuthMode(mode) {
+	authMode = mode === "signup" ? "signup" : "login";
+	authLoginTab.classList.toggle("active", authMode === "login");
+	authSignupTab.classList.toggle("active", authMode === "signup");
+	authNameField.classList.toggle("hidden", authMode !== "signup");
+	authNameInput.required = authMode === "signup";
+	authPasswordInput.autocomplete = authMode === "signup" ? "new-password" : "current-password";
+	authSubmit.textContent = authMode === "signup" ? "Buat akun" : "Masuk";
+	authPasswordInput.placeholder = authMode === "signup" ? "Minimal 8 karakter" : "Kata sandi";
+	setAuthFeedback("", "");
+}
+
+function updateAuthDialog() {
+	const signedIn = Boolean(currentUser);
+	authToggle.textContent = signedIn ? "Akun saya" : "Masuk";
+	authTabs.classList.toggle("hidden", signedIn);
+	authForm.classList.toggle("hidden", signedIn);
+	authCurrent.classList.toggle("hidden", !signedIn);
+
+	if (signedIn) {
+		authCurrentName.textContent = currentUser.name || "Pengguna TWIN AI";
+		authCurrentEmail.textContent = currentUser.email || "";
+	} else {
+		setAuthMode(authMode);
+	}
+}
+
+async function refreshAuthState() {
+	try {
+		const response = await fetch("/api/auth/get-session", {
+			method: "GET",
+			credentials: "same-origin",
+			headers: { "Accept": "application/json" }
+		});
+		if (!response.ok) throw new Error("Gagal memeriksa sesi akun.");
+		const result = await response.json();
+		currentUser = result && result.user ? result.user : null;
+		updateAuthDialog();
+		return currentUser;
+	} catch (error) {
+		console.warn("TWIN AI: status akun belum dapat diperiksa.", error);
+		currentUser = null;
+		updateAuthDialog();
+		return null;
+	}
+}
+
+async function submitAuthForm(event) {
+	event.preventDefault();
+	if (authBusy) return;
+
+	const name = authNameInput.value.trim();
+	const email = authEmailInput.value.trim();
+	const password = authPasswordInput.value;
+
+	if (authMode === "signup" && name.length < 2) {
+		setAuthFeedback("Nama harus berisi minimal 2 karakter.", "error");
+		return;
+	}
+	if (!email || !password) {
+		setAuthFeedback("Isi alamat email dan kata sandi.", "error");
+		return;
+	}
+	if (password.length < 8) {
+		setAuthFeedback("Kata sandi minimal 8 karakter.", "error");
+		return;
+	}
+
+	authBusy = true;
+	authSubmit.disabled = true;
+	authSubmit.textContent = authMode === "signup" ? "Membuat akun..." : "Memeriksa...";
+	setAuthFeedback("Menghubungkan ke layanan akun TWIN AI...", "");
+
+	try {
+		const endpoint = authMode === "signup" ? "/api/auth/sign-up/email" : "/api/auth/sign-in/email";
+		const payload = authMode === "signup"
+			? { name: name, email: email, password: password }
+			: { email: email, password: password, rememberMe: true };
+
+		const response = await fetch(endpoint, {
+			method: "POST",
+			credentials: "same-origin",
+			headers: { "Content-Type": "application/json", "Accept": "application/json" },
+			body: JSON.stringify(payload)
+		});
+		const result = await response.json().catch(function () { return {}; });
+
+		if (!response.ok) {
+			throw new Error(result.message || result.error || "Permintaan akun gagal. Periksa email dan kata sandi.");
+		}
+
+		await refreshAuthState();
+		if (!currentUser) {
+			throw new Error("Permintaan berhasil diterima, tetapi sesi belum terbentuk. Coba masuk kembali.");
+		}
+
+		authForm.reset();
+		setAuthFeedback("", "");
+		authDialog.close();
+	} catch (error) {
+		console.error("TWIN AI account request failed:", error);
+		setAuthFeedback(error.message || "Layanan akun belum dapat digunakan. Coba lagi.", "error");
+	} finally {
+		authBusy = false;
+		authSubmit.disabled = false;
+		authSubmit.textContent = authMode === "signup" ? "Buat akun" : "Masuk";
+	}
+}
+
+async function signOutCurrentUser() {
+	if (authBusy) return;
+	authBusy = true;
+	authLogout.disabled = true;
+	authLogout.textContent = "Keluar...";
+	try {
+		const response = await fetch("/api/auth/sign-out", {
+			method: "POST",
+			credentials: "same-origin",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({})
+		});
+		if (!response.ok) {
+			const result = await response.json().catch(function () { return {}; });
+			throw new Error(result.message || "Gagal keluar dari akun.");
+		}
+		currentUser = null;
+		updateAuthDialog();
+		authDialog.close();
+	} catch (error) {
+		setAuthFeedback(error.message || "Gagal keluar dari akun.", "error");
+	} finally {
+		authBusy = false;
+		authLogout.disabled = false;
+		authLogout.textContent = "Keluar dari akun";
+	}
+}
 
 function setFileStatus(message, isError) {
 	fileStatus.textContent = message;
