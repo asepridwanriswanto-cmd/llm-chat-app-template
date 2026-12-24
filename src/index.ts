@@ -2,10 +2,11 @@
  * TWIN AI
  *
  * A general-purpose AI assistant application by Twin Energetic.
- * Powered by Cloudflare Workers AI.
+ * Powered by Cloudflare Workers AI and Cloudflare D1.
  *
  * @license MIT
  */
+import { betterAuth } from "better-auth";
 import { Env, ChatMessage } from "./types";
 
 // Model ID for Workers AI model
@@ -33,6 +34,51 @@ const SYSTEM_PROMPT = [
 	"Your identity is TWIN AI by Twin Energetic. Do not claim to be ChatGPT, do not claim that Twin Energetic trained the underlying model, and do not claim to have abilities that are not available in this application."
 ].join(" ");
 
+type AuthInstance = ReturnType<typeof betterAuth>;
+const authInstances = new WeakMap<D1Database, Map<string, AuthInstance>>();
+
+function getAuth(env: Env, origin: string): AuthInstance {
+	if (!env.BETTER_AUTH_SECRET || env.BETTER_AUTH_SECRET.length < 32) {
+		throw new Error("BETTER_AUTH_SECRET is missing or too short.");
+	}
+	if (!env.DB) {
+		throw new Error("D1 database binding DB is not configured.");
+	}
+
+	let byOrigin = authInstances.get(env.DB);
+	if (!byOrigin) {
+		byOrigin = new Map<string, AuthInstance>();
+		authInstances.set(env.DB, byOrigin);
+	}
+
+	let auth = byOrigin.get(origin);
+	if (!auth) {
+		auth = betterAuth({
+			appName: "TWIN AI",
+			baseURL: origin,
+			basePath: "/api/auth",
+			secret: env.BETTER_AUTH_SECRET,
+			database: env.DB,
+			trustedOrigins: [origin],
+			emailAndPassword: {
+				enabled: true,
+				minPasswordLength: 8,
+				maxPasswordLength: 128,
+				requireEmailVerification: false,
+			},
+			advanced: {
+				useSecureCookies: origin.startsWith("https://"),
+				ipAddress: {
+					ipAddressHeaders: ["cf-connecting-ip"],
+				},
+			},
+		});
+		byOrigin.set(origin, auth);
+	}
+
+	return auth;
+}
+
 export default {
 	/**
 	 * Main request handler for the Worker
@@ -44,6 +90,19 @@ export default {
 	): Promise<Response> {
 		const url = new URL(request.url);
 
+		// Better Auth handles sign-up, sign-in, session lookup, and sign-out.
+		if (url.pathname === "/api/auth" || url.pathname.startsWith("/api/auth/")) {
+			try {
+				return await getAuth(env, url.origin).handler(request);
+			} catch (error) {
+				console.error("TWIN AI authentication is not configured:", error);
+				return Response.json(
+					{ message: "Layanan akun belum siap. Periksa konfigurasi secret dan database." },
+					{ status: 503 },
+				);
+			}
+		}
+
 		// Handle static assets (frontend)
 		if (url.pathname === "/" || !url.pathname.startsWith("/api/")) {
 			return env.ASSETS.fetch(request);
@@ -51,16 +110,12 @@ export default {
 
 		// API Routes
 		if (url.pathname === "/api/chat") {
-			// Handle POST requests for chat
 			if (request.method === "POST") {
 				return handleChatRequest(request, env);
 			}
-
-			// Method not allowed for other request types
 			return new Response("Method not allowed", { status: 405 });
 		}
 
-		// Handle 404 for unmatched routes
 		return new Response("Not found", { status: 404 });
 	},
 } satisfies ExportedHandler<Env>;
