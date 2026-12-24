@@ -89,8 +89,22 @@ async function ensureAuthDatabaseSchema(
 }
 
 
+function resolveBetterAuthSecret(env: Env): string {
+	const bindingSecret = env.BETTER_AUTH_SECRET;
+	const processSecret =
+		typeof process !== "undefined" &&
+		typeof process.env?.BETTER_AUTH_SECRET === "string"
+			? process.env.BETTER_AUTH_SECRET
+			: "";
+
+	return typeof bindingSecret === "string" && bindingSecret.length > 0
+		? bindingSecret
+		: processSecret;
+}
+
 function getAuth(env: Env, origin: string): AuthInstance {
-	if (!env.BETTER_AUTH_SECRET || env.BETTER_AUTH_SECRET.length < 32) {
+	const secret = resolveBetterAuthSecret(env);
+	if (!secret || secret.length < 32) {
 		throw new Error("BETTER_AUTH_SECRET is missing or too short.");
 	}
 	if (!env.DB) {
@@ -109,7 +123,7 @@ function getAuth(env: Env, origin: string): AuthInstance {
 			appName: "TWIN AI",
 			baseURL: origin,
 			basePath: "/api/auth",
-			secret: env.BETTER_AUTH_SECRET,
+			secret,
 			database: env.DB,
 			trustedOrigins: [origin],
 			emailAndPassword: {
@@ -154,10 +168,7 @@ export default {
 						? { name: error.name, message: error.message }
 						: { name: "UnknownError", message: String(error) };
 				console.error("TWIN AI authentication request failed:", details);
-				const configuredSecret =
-					typeof env.BETTER_AUTH_SECRET === "string"
-						? env.BETTER_AUTH_SECRET
-						: "";
+				const configuredSecret = resolveBetterAuthSecret(env);
 				const safeDetails = !configuredSecret
 					? "Secret BETTER_AUTH_SECRET belum terbaca oleh Worker Production. Pastikan secret disimpan pada Worker llm-chat-app-template di lingkungan Production."
 					: configuredSecret.length < 32
