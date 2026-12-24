@@ -362,6 +362,81 @@
 				text-align: center;
 			}
 
+			.attachment-bar {
+				display: flex;
+				align-items: center;
+				flex-wrap: wrap;
+				gap: 10px;
+				margin: 0 0 10px;
+			}
+			#attach-button {
+				display: inline-flex;
+				align-items: center;
+				gap: 7px;
+				padding: 8px 12px;
+				border: 1px solid #dce3f1;
+				border-radius: 10px;
+				background: #fff;
+				color: #34415b;
+				font-size: 11px;
+				font-weight: 650;
+				cursor: pointer;
+			}
+			#attach-button:hover { border-color: #aebff5; background: #f9faff; }
+			#attach-button:disabled { opacity: .55; cursor: not-allowed; }
+			#attach-button svg { width: 15px; height: 15px; color: var(--blue); }
+			.attachment-help, #file-status {
+				color: #8993a5;
+				font-size: 10px;
+			}
+			#file-status { flex-basis: 100%; min-height: 14px; }
+			#file-status.error { color: #b54747; }
+			.attachment-list {
+				display: flex;
+				flex-wrap: wrap;
+				gap: 7px;
+				margin: 0 0 9px;
+			}
+			.attachment-chip {
+				display: inline-flex;
+				align-items: center;
+				gap: 7px;
+				max-width: 100%;
+				padding: 6px 9px;
+				border: 1px solid #dfe6f5;
+				border-radius: 9px;
+				background: #f7f9ff;
+				color: #405071;
+				font-size: 10px;
+			}
+			.attachment-chip span {
+				overflow: hidden;
+				text-overflow: ellipsis;
+				white-space: nowrap;
+			}
+			.attachment-remove {
+				border: 0;
+				background: transparent;
+				color: #77839a;
+				font-size: 15px;
+				line-height: 1;
+				cursor: pointer;
+			}
+			.attachment-remove:hover { color: #b54747; }
+			.attachment-badges {
+				display: flex;
+				flex-wrap: wrap;
+				gap: 5px;
+				margin-top: 7px;
+			}
+			.attachment-badge {
+				padding: 3px 7px;
+				border-radius: 6px;
+				background: rgba(255,255,255,.18);
+				font-size: 10px;
+				color: inherit;
+			}
+
 			.page-footer {
 				padding: 15px 8px 0;
 				color: #8993a5;
@@ -472,6 +547,18 @@
 				</div>
 
 				<div class="composer-area">
+					<div class="attachment-bar">
+						<button id="attach-button" type="button" aria-label="Lampirkan dokumen">
+							<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+								<path d="m7.5 10.5 5.2-5.2a3 3 0 0 1 4.2 4.2l-7.4 7.4a4.5 4.5 0 0 1-6.4-6.4l7.2-7.2"></path>
+							</svg>
+							Lampirkan dokumen
+						</button>
+						<input id="file-input" type="file" accept=".pdf,.docx,.xlsx,.xls,.csv,.txt,.md" multiple hidden />
+						<span class="attachment-help">PDF, Word, Excel, CSV, atau TXT · maksimal 8 MB per file</span>
+						<span id="file-status" role="status">File dibaca di browser; teksnya dikirim ke AI saat kamu mengirim pesan.</span>
+					</div>
+					<div id="attachment-list" class="attachment-list" aria-live="polite"></div>
 					<div class="composer">
 						<textarea
 							id="user-input"
@@ -494,6 +581,9 @@
 			</footer>
 		</main>
 
-		<script src="chat.js"></script>
+		<script defer src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+		<script defer src="https://cdn.jsdelivr.net/npm/mammoth@1.13.1/mammoth.browser.min.js"></script>
+		<script defer src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+		<script defer src="chat.js"></script>
 	</body>
 </html>
