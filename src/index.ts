@@ -36,7 +36,6 @@ const SYSTEM_PROMPT = [
 ].join(" ");
 
 type AuthInstance = ReturnType<typeof betterAuth>;
-const authInstances = new WeakMap<D1Database, Map<string, AuthInstance>>();
 const authSchemaMigrations = new WeakMap<D1Database, Promise<void>>();
 
 async function ensureAuthDatabaseSchema(
