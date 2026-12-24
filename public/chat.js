@@ -263,7 +263,7 @@ function renderHistory() {
 
 		const meta = document.createElement("span");
 		meta.className = "history-item-meta";
-		meta.textContent = formatHistoryDate(conversation.updatedAt) + " · " + Math.ceil(conversation.messages.length / 2) + " pesan";
+		meta.textContent = formatHistoryDate(conversation.updatedAt) + " · " + conversation.messages.length + " pesan";
 		openButton.appendChild(meta);
 		item.appendChild(openButton);
 
