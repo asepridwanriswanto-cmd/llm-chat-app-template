@@ -18,5 +18,12 @@
 	"ai": {
 		"binding": "AI"
 	},
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "twin-ai-db",
+			"database_id": "6a4b84bb-d7cb-4f53-893d-d406fd843c28"
+		}
+	],
 	"upload_source_maps": true
 }
