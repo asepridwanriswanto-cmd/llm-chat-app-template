@@ -49,6 +49,232 @@ const SYSTEM_PROMPT = [
 
 type AuthInstance = ReturnType<typeof betterAuth>;
 const authSchemaMigrations = new WeakMap<D1Database, Promise<void>>();
+const aiUsageSchema = new WeakMap<D1Database, Promise<void>>();
+const MAX_MODEL_MESSAGES = 10;
+const MAX_MODEL_INPUT_CHARS = 42000;
+const DEFAULT_DAILY_NEURON_BUDGET = 8000;
+const PLAN_CATALOG = {
+	free: { name: "Gratis", priceIdr: 0, monthlyResponses: 10 },
+	starter: { name: "Starter", priceIdr: 25000, monthlyResponses: 100 },
+	professional: { name: "Professional", priceIdr: 50000, monthlyResponses: 250 },
+	business: { name: "Business", priceIdr: 125000, monthlyResponses: 600 },
+} as const;
+type PlanCode = keyof typeof PLAN_CATALOG;
+
+async function ensureAiUsageSchema(database: D1Database): Promise<void> {
+	const existing = aiUsageSchema.get(database);
+	if (existing) {
+		await existing;
+		return;
+	}
+
+	const creation = (async () => {
+		await database.batch([
+			database.prepare(
+				'CREATE TABLE IF NOT EXISTS "user_ai_plan" (' +
+					'"userId" TEXT NOT NULL PRIMARY KEY REFERENCES "user" ("id") ON DELETE CASCADE, ' +
+					'"planCode" TEXT NOT NULL DEFAULT \'free\', ' +
+					'"activeUntil" TEXT, ' +
+					'"updatedAt" TEXT NOT NULL' +
+				')',
+			),
+			database.prepare(
+				'CREATE TABLE IF NOT EXISTS "ai_usage_monthly" (' +
+					'"userId" TEXT NOT NULL REFERENCES "user" ("id") ON DELETE CASCADE, ' +
+					'"usageMonth" TEXT NOT NULL, ' +
+					'"responseCount" INTEGER NOT NULL DEFAULT 0, ' +
+					'"inputChars" INTEGER NOT NULL DEFAULT 0, ' +
+					'"updatedAt" TEXT NOT NULL, ' +
+					'PRIMARY KEY ("userId", "usageMonth")' +
+				')',
+			),
+			database.prepare(
+				'CREATE TABLE IF NOT EXISTS "ai_neuron_daily" (' +
+					'"usageDate" TEXT NOT NULL PRIMARY KEY, ' +
+					'"estimatedNeurons" INTEGER NOT NULL DEFAULT 0, ' +
+					'"requestCount" INTEGER NOT NULL DEFAULT 0, ' +
+					'"updatedAt" TEXT NOT NULL' +
+				')',
+			),
+		]);
+	})();
+
+	aiUsageSchema.set(database, creation);
+	try {
+		await creation;
+	} catch (error) {
+		aiUsageSchema.delete(database);
+		throw error;
+	}
+}
+
+function getJakartaUsagePeriod(now = new Date()): { month: string; resetsAt: string } {
+	const offsetMs = 7 * 60 * 60 * 1000;
+	const jakartaNow = new Date(now.getTime() + offsetMs);
+	const month = jakartaNow.toISOString().slice(0, 7);
+	const nextMonthUtc = Date.UTC(
+		jakartaNow.getUTCFullYear(),
+		jakartaNow.getUTCMonth() + 1,
+		1,
+	) - offsetMs;
+	return { month, resetsAt: new Date(nextMonthUtc).toISOString() };
+}
+
+function getDailyNeuronBudget(env: Env): number {
+	const configured = Number(env.TWIN_AI_DAILY_NEURON_BUDGET);
+	if (Number.isFinite(configured) && configured >= 1000) {
+		return Math.min(Math.floor(configured), 1_000_000);
+	}
+	return DEFAULT_DAILY_NEURON_BUDGET;
+}
+
+async function getAccountUsage(
+	database: D1Database,
+	userId: string,
+): Promise<{
+	planCode: PlanCode;
+	planName: string;
+	priceIdr: number;
+	monthlyLimit: number;
+	used: number;
+	remaining: number;
+	resetsAt: string;
+}> {
+	await ensureAiUsageSchema(database);
+	const now = new Date();
+	const period = getJakartaUsagePeriod(now);
+	const assigned = await database.prepare(
+		'SELECT "planCode", "activeUntil" FROM "user_ai_plan" WHERE "userId" = ? LIMIT 1',
+	).bind(userId).first<{ planCode: string; activeUntil: string | null }>();
+
+	let planCode: PlanCode = "free";
+	if (
+		assigned &&
+		assigned.planCode in PLAN_CATALOG &&
+		assigned.planCode !== "free" &&
+		typeof assigned.activeUntil === "string" &&
+		Date.parse(assigned.activeUntil) > now.getTime()
+	) {
+		planCode = assigned.planCode as PlanCode;
+	}
+
+	const usage = await database.prepare(
+		'SELECT "responseCount" FROM "ai_usage_monthly" WHERE "userId" = ? AND "usageMonth" = ? LIMIT 1',
+	).bind(userId, period.month).first<{ responseCount: number }>();
+	const config = PLAN_CATALOG[planCode];
+	const used = Math.max(0, Number(usage?.responseCount) || 0);
+	return {
+		planCode,
+		planName: config.name,
+		priceIdr: config.priceIdr,
+		monthlyLimit: config.monthlyResponses,
+		used,
+		remaining: Math.max(0, config.monthlyResponses - used),
+		resetsAt: period.resetsAt,
+	};
+}
+
+async function reserveMonthlyResponse(
+	database: D1Database,
+	userId: string,
+	inputChars: number,
+): Promise<{ reserved: boolean; usage: Awaited<ReturnType<typeof getAccountUsage>> }> {
+	const usage = await getAccountUsage(database, userId);
+	if (usage.remaining <= 0) return { reserved: false, usage };
+
+	const now = new Date().toISOString();
+	const reservation = await database.prepare(
+		'INSERT INTO "ai_usage_monthly" ("userId", "usageMonth", "responseCount", "inputChars", "updatedAt") ' +
+			'VALUES (?, ?, 1, ?, ?) ' +
+			'ON CONFLICT ("userId", "usageMonth") DO UPDATE SET ' +
+			'"responseCount" = "ai_usage_monthly"."responseCount" + 1, ' +
+			'"inputChars" = "ai_usage_monthly"."inputChars" + excluded."inputChars", ' +
+			'"updatedAt" = excluded."updatedAt" ' +
+			'WHERE "ai_usage_monthly"."responseCount" < ? ' +
+			'RETURNING "responseCount"',
+	).bind(userId, getJakartaUsagePeriod().month, inputChars, now, usage.monthlyLimit)
+		.first<{ responseCount: number }>();
+
+	return { reserved: Boolean(reservation), usage };
+}
+
+async function releaseMonthlyResponse(
+	database: D1Database,
+	userId: string,
+	inputChars: number,
+): Promise<void> {
+	const month = getJakartaUsagePeriod().month;
+	await database.prepare(
+		'UPDATE "ai_usage_monthly" SET ' +
+			'"responseCount" = MAX(0, "responseCount" - 1), ' +
+			'"inputChars" = MAX(0, "inputChars" - ?), ' +
+			'"updatedAt" = ? ' +
+			'WHERE "userId" = ? AND "usageMonth" = ?',
+	).bind(inputChars, new Date().toISOString(), userId, month).run();
+}
+
+async function reserveDailyNeuronBudget(
+	database: D1Database,
+	estimatedNeurons: number,
+	budget: number,
+): Promise<boolean> {
+	const usageDate = new Date().toISOString().slice(0, 10);
+	const result = await database.prepare(
+		'INSERT INTO "ai_neuron_daily" ("usageDate", "estimatedNeurons", "requestCount", "updatedAt") ' +
+			'VALUES (?, ?, 1, ?) ' +
+			'ON CONFLICT ("usageDate") DO UPDATE SET ' +
+			'"estimatedNeurons" = "ai_neuron_daily"."estimatedNeurons" + excluded."estimatedNeurons", ' +
+			'"requestCount" = "ai_neuron_daily"."requestCount" + 1, ' +
+			'"updatedAt" = excluded."updatedAt" ' +
+			'WHERE "ai_neuron_daily"."estimatedNeurons" + excluded."estimatedNeurons" <= ? ' +
+			'RETURNING "estimatedNeurons"',
+	).bind(usageDate, estimatedNeurons, new Date().toISOString(), budget)
+		.first<{ estimatedNeurons: number }>();
+	return Boolean(result);
+}
+
+async function releaseDailyNeuronBudget(
+	database: D1Database,
+	estimatedNeurons: number,
+): Promise<void> {
+	const usageDate = new Date().toISOString().slice(0, 10);
+	await database.prepare(
+		'UPDATE "ai_neuron_daily" SET ' +
+			'"estimatedNeurons" = MAX(0, "estimatedNeurons" - ?), ' +
+			'"requestCount" = MAX(0, "requestCount" - 1), ' +
+			'"updatedAt" = ? ' +
+			'WHERE "usageDate" = ?',
+	).bind(estimatedNeurons, new Date().toISOString(), usageDate).run();
+}
+
+function prepareBoundedChatMessages(messages: ChatMessage[]): ChatMessage[] {
+	const valid = messages.filter(
+		(message) =>
+			message &&
+			(message.role === "user" || message.role === "assistant") &&
+			typeof message.content === "string",
+	);
+	const lastMessage = valid[valid.length - 1];
+	if (!lastMessage || lastMessage.role !== "user") {
+		throw new Error("Pesan terakhir tidak valid. Silakan kirim ulang pertanyaan Anda.");
+	}
+	if (lastMessage.content.length > MAX_MODEL_INPUT_CHARS) {
+		throw new Error("Dokumen atau pesan terlalu panjang untuk satu permintaan. Ringkas dokumen atau bagi menjadi beberapa bagian.");
+	}
+
+	let remaining = MAX_MODEL_INPUT_CHARS;
+	const bounded: ChatMessage[] = [];
+	for (let index = valid.length - 1; index >= 0 && bounded.length < MAX_MODEL_MESSAGES; index--) {
+		const message = valid[index];
+		if (remaining <= 0) break;
+		const content = message.content.length <= remaining
+			? message.content
+			: message.content.slice(-remaining);
+		bounded.push({ role: message.role, content });
+		remaining -= content.length;
+	}
+	return bounded.reverse();
+}
 const guestTrialSchema = new WeakMap<D1Database, Promise<void>>();
 const FREE_PREVIEW_MODULES = new Set([
 	"analysis", "strategy", "finance",
@@ -352,6 +578,23 @@ export default {
 	): Promise<Response> {
 		const url = new URL(request.url);
 
+		// Return the authenticated account's current plan and monthly response quota.
+		if (url.pathname === "/api/account/usage" && request.method === "GET") {
+			try {
+				const auth = getAuth(env, url.origin, ctx);
+				await ensureAuthDatabaseSchema(auth, env.DB);
+				const session = await auth.api.getSession({ headers: request.headers });
+				if (!session) {
+					return Response.json({ code: "AUTH_REQUIRED" }, { status: 401 });
+				}
+				const usage = await getAccountUsage(env.DB, session.user.id);
+				return Response.json(usage, { headers: { "Cache-Control": "no-store" } });
+			} catch (error) {
+				console.error("TWIN AI usage lookup failed:", error);
+				return Response.json({ code: "USAGE_LOOKUP_FAILED" }, { status: 503 });
+			}
+		}
+
 		// Expose provider availability without exposing any OAuth credentials.
 		if (url.pathname === "/api/auth/social-status" && request.method === "GET") {
 			return Response.json({
@@ -430,6 +673,8 @@ async function handleChatRequest(
 	env: Env,
 	ctx: ExecutionContext,
 ): Promise<Response> {
+	let monthlyReservation: { userId: string; inputChars: number } | null = null;
+	let dailyReservation: number | null = null;
 	try {
 		const body = (await request.json()) as {
 			messages?: ChatMessage[];
@@ -442,6 +687,8 @@ async function handleChatRequest(
 		const auth = getAuth(env, new URL(request.url).origin, ctx);
 		await ensureAuthDatabaseSchema(auth, env.DB);
 		const session = await auth.api.getSession({ headers: request.headers });
+		await ensureAiUsageSchema(env.DB);
+		let guestPreviewModule = "";
 		if (!session) {
 			const previewModule = body.previewModule || "";
 			const guestUserMessages = messages.filter((message) =>
@@ -464,31 +711,69 @@ async function handleChatRequest(
 				}, { status: 401, headers: { "Cache-Control": "no-store" } });
 			}
 
+			guestPreviewModule = previewModule;
+		}
+
+		// The server controls the system prompt; clients cannot replace it.
+		const userMessages = prepareBoundedChatMessages(messages);
+		const inputChars = userMessages.reduce((total, message) => total + message.content.length, SYSTEM_PROMPT.length);
+		const hasSpreadsheetData = userMessages.some((message) =>
+			message.content.includes("[Ringkasan Analisis Data Spreadsheet]"),
+		);
+		const maxOutputTokens = hasSpreadsheetData ? 1200 : 900;
+		const estimatedInputTokens = Math.ceil(inputChars / 3.4);
+		const estimatedNeurons = Math.max(
+			1,
+			Math.ceil(
+				(estimatedInputTokens * 5500) / 1_000_000 +
+				(maxOutputTokens * 36400) / 1_000_000,
+			),
+		);
+
+		if (session) {
+			const monthly = await reserveMonthlyResponse(env.DB, session.user.id, inputChars);
+			if (!monthly.reserved) {
+				return Response.json({
+					code: "PLAN_LIMIT_REACHED",
+					message: "Kuota paket " + monthly.usage.planName + " Anda untuk bulan ini sudah habis (" +
+						monthly.usage.used + "/" + monthly.usage.monthlyLimit + " jawaban). Kuota akan diperbarui pada awal bulan depan.",
+					usage: monthly.usage,
+				}, { status: 429, headers: { "Cache-Control": "no-store" } });
+			}
+			monthlyReservation = { userId: session.user.id, inputChars };
+		}
+
+		const neuronBudget = getDailyNeuronBudget(env);
+		const dailyReserved = await reserveDailyNeuronBudget(env.DB, estimatedNeurons, neuronBudget);
+		if (!dailyReserved) {
+			if (monthlyReservation) {
+				await releaseMonthlyResponse(env.DB, monthlyReservation.userId, monthlyReservation.inputChars);
+				monthlyReservation = null;
+			}
+			return Response.json({
+				code: "DAILY_AI_BUDGET_REACHED",
+				message: "Penggunaan AI harian TWIN AI sudah mencapai batas aman. Silakan coba lagi setelah kuota harian diperbarui.",
+			}, { status: 429, headers: { "Cache-Control": "no-store" } });
+		}
+		dailyReservation = estimatedNeurons;
+
+		if (guestPreviewModule) {
 			const previewClaimed = await claimGuestPreview(request, env);
 			if (!previewClaimed) {
+				await releaseDailyNeuronBudget(env.DB, estimatedNeurons);
+				dailyReservation = null;
 				return Response.json({
 					code: "FREE_PREVIEW_USED",
 					message: "Kesempatan mencoba gratis sudah digunakan. Silakan daftar atau masuk untuk melanjutkan.",
 				}, { status: 403, headers: { "Cache-Control": "no-store" } });
 			}
 		}
-
-		// The server controls the system prompt; clients cannot replace it.
-		const userMessages = messages.filter(
-			(message) =>
-				message &&
-				(message.role === "user" || message.role === "assistant") &&
-				typeof message.content === "string",
-		);
-		const hasSpreadsheetData = userMessages.some((message) =>
-			message.content.includes("[Ringkasan Analisis Data Spreadsheet]"),
-		);
 		const inputs = {
 			messages: [
 				{ role: "system", content: SYSTEM_PROMPT },
 				...userMessages,
 			],
-			max_completion_tokens: hasSpreadsheetData ? 2200 : 1400,
+			max_completion_tokens: maxOutputTokens,
 			temperature: hasSpreadsheetData ? 0.2 : 0.3,
 			top_p: 0.85,
 			stream: true,
@@ -517,6 +802,16 @@ async function handleChatRequest(
 			},
 		});
 	} catch (error) {
+		if (dailyReservation !== null) {
+			try { await releaseDailyNeuronBudget(env.DB, dailyReservation); } catch (releaseError) {
+				console.error("TWIN AI daily AI budget release failed:", releaseError);
+			}
+		}
+		if (monthlyReservation !== null) {
+			try { await releaseMonthlyResponse(env.DB, monthlyReservation.userId, monthlyReservation.inputChars); } catch (releaseError) {
+				console.error("TWIN AI monthly usage release failed:", releaseError);
+			}
+		}
 		console.error("Error processing chat request:", error);
 		return new Response(
 			JSON.stringify({ error: "Failed to process request" }),
