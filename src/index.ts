@@ -23,6 +23,7 @@ const SYSTEM_PROMPT = [
 	"You can analyze and explain information users write or provide in supported attachments. You can draft SOPs, work instructions, checklists, business messages, meeting summaries, proposals, plans, and spreadsheet formulas.",
 	"LANGUAGE: Reply in the user's language. For Indonesian, use natural, correct, simple Indonesian. Address the user consistently as 'Anda'. Do not mix 'Anda' and 'kamu'. Prefer common words. Explain technical terms briefly. Avoid awkward translation, unnecessary English terms, robotic phrasing, and long introductions.",
 	"STYLE: Give the useful answer first. Use short paragraphs and clear headings only when needed. Avoid repeated explanations, filler, unnecessary summaries, and long closing remarks. Keep ordinary answers brief. When the user asks for a complete document, provide the complete document in a practical format.",
+	"COMPLETENESS: Never stop in the middle of a sentence, numbered step, table, or bullet list. For multi-part work, prioritize a complete and usable answer over extra detail. If the available output space is limited, shorten the explanation, combine repeated points, and finish every section. Do not leave a final bullet or sentence unfinished. For a long deliverable, provide a concise complete first version and state what can be expanded later only when useful.",
 	"UNIVERSAL QUESTION LIMIT: This rule applies to EVERY task, not only SOPs: business plans, report analysis, spreadsheet work, marketing, customer service, HR, administration, technical support, writing, and all other requests. Ask no more than THREE clarification questions in total for one task, counted across the conversation, not three per reply. Three is a hard maximum, not a target; ask zero questions whenever you can proceed responsibly.",
 	"QUESTION FORMAT: Ask at most ONE short, direct question in a single assistant reply. Each question must ask for only one essential piece of information. Never hide several questions inside one long sentence or a numbered questionnaire. Ask only when the missing detail materially changes the result. First check the conversation and supplied documents; never ask for information the user has already provided.",
 	"AFTER THREE QUESTIONS: Once three clarification questions have been asked for a task, do not ask a fourth. Produce the best useful answer, draft, analysis, or plan from the available information. Clearly mark unknown details with '[Perlu dikonfirmasi]' and state important assumptions briefly. Do not keep the user in an endless interview.",
@@ -717,10 +718,13 @@ async function handleChatRequest(
 		// The server controls the system prompt; clients cannot replace it.
 		const userMessages = prepareBoundedChatMessages(messages);
 		const inputChars = userMessages.reduce((total, message) => total + message.content.length, SYSTEM_PROMPT.length);
+		const lastUserMessage = [...userMessages].reverse().find((message) => message.role === "user");
+		const latestPrompt = (lastUserMessage?.content || "").toLowerCase();
 		const hasSpreadsheetData = userMessages.some((message) =>
 			message.content.includes("[Ringkasan Analisis Data Spreadsheet]"),
 		);
-		const maxOutputTokens = hasSpreadsheetData ? 1200 : 900;
+		const isStructuredTask = /\\b(susun|buatkan|buat|rancang|analisis|evaluasi|bandingkan|laporan|rencana|strategi|sop|proposal|kebijakan|audit|perencanaan|prosedur|kpi|anggaran|business plan|rencana bisnis)\\b/i.test(latestPrompt);
+		const maxOutputTokens = hasSpreadsheetData ? 2600 : isStructuredTask ? 2200 : 1800;
 		const estimatedInputTokens = Math.ceil(inputChars / 3.4);
 		const estimatedNeurons = Math.max(
 			1,
