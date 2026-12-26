@@ -723,7 +723,13 @@ async function handleChatRequest(
 		const hasSpreadsheetData = userMessages.some((message) =>
 			message.content.includes("[Ringkasan Analisis Data Spreadsheet]"),
 		);
-		const isStructuredTask = /\\b(susun|buatkan|buat|rancang|analisis|evaluasi|bandingkan|laporan|rencana|strategi|sop|proposal|kebijakan|audit|perencanaan|prosedur|kpi|anggaran|business plan|rencana bisnis)\\b/i.test(latestPrompt);
+		const structuredTaskKeywords = [
+			"susun", "buatkan", "buat ", "rancang", "analisis", "evaluasi",
+			"bandingkan", "laporan", "rencana", "strategi", "sop", "proposal",
+			"kebijakan", "audit", "perencanaan", "prosedur", "kpi", "anggaran",
+			"business plan", "rencana bisnis",
+		];
+		const isStructuredTask = structuredTaskKeywords.some((keyword) => latestPrompt.includes(keyword));
 		const maxOutputTokens = hasSpreadsheetData ? 2600 : isStructuredTask ? 2200 : 1800;
 		const estimatedInputTokens = Math.ceil(inputChars / 3.4);
 		const estimatedNeurons = Math.max(
