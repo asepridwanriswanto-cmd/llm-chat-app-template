@@ -743,6 +743,20 @@
 				font-size: 10px;
 				line-height: 1.55;
 			}
+			.auth-plan-summary {
+				display: grid;
+				gap: 6px;
+				margin: 13px 0 16px;
+				padding: 13px;
+				border: 1px solid #e2e8f4;
+				border-radius: 12px;
+				background: #f8faff;
+			}
+			.auth-plan-summary strong { font-size: 13px; color: #172238; }
+			.auth-plan-summary p { margin: 0; color: #53627b; font-size: 12px; line-height: 1.55; }
+			.auth-plan-summary small { color: #79869b; font-size: 11px; line-height: 1.55; }
+			.auth-plan-summary a { width: fit-content; margin-top: 2px; color: #536dfe; font-size: 12px; font-weight: 700; text-decoration: none; }
+			.auth-plan-summary a:hover { text-decoration: underline; }
 			.auth-current { padding: 9px 0 0; }
 			.auth-current strong { display: block; margin-bottom: 5px; font-size: 15px; }
 			.auth-current p { margin: 0 0 15px; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
@@ -1201,6 +1215,12 @@
 				<div class="auth-current hidden" id="auth-current">
 					<strong id="auth-current-name"></strong>
 					<p id="auth-current-email"></p>
+					<div class="auth-plan-summary" id="auth-plan-summary">
+						<strong id="auth-plan-title">Paket Gratis</strong>
+						<p id="auth-plan-usage">Memuat kuota penggunaan...</p>
+						<small>Starter Rp25.000 (100 jawaban) · Professional Rp50.000 (250 jawaban) · Business Rp125.000 (600 jawaban).</small>
+						<a href="https://wa.me/6282311312697?text=Halo%20Twin%20Energetic%2C%20saya%20ingin%20mengetahui%20paket%20berlangganan%20TWIN%20AI." target="_blank" rel="noopener noreferrer">Tanyakan paket berlangganan</a>
+					</div>
 					<button class="auth-logout" id="auth-logout" type="button">Keluar dari akun</button>
 				</div>
 				<p class="auth-note">Jangan bagikan kata sandi atau tautan pemulihan kepada siapa pun. Jika Anda meminta pengaturan ulang kata sandi, periksa kotak masuk dan folder spam.</p>
