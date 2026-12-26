@@ -234,9 +234,9 @@ function addPlanPurchaseCard(contentElement) {
 	const options = document.createElement("div");
 	options.className = "plan-purchase-options";
 	const plans = [
-		{ name: "Starter", price: "Rp25.000", quota: "100 jawaban/bulan" },
-		{ name: "Professional", price: "Rp50.000", quota: "250 jawaban/bulan" },
-		{ name: "Business", price: "Rp125.000", quota: "600 jawaban/bulan" }
+		{ name: "Starter", price: "Rp25.000", quota: "100 jawaban/hari" },
+		{ name: "Professional", price: "Rp50.000", quota: "250 jawaban/hari" },
+		{ name: "Business", price: "Rp125.000", quota: "600 jawaban/hari" }
 	];
 	plans.forEach(function (plan) {
 		const link = document.createElement("a");
