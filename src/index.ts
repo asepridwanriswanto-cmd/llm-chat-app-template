@@ -49,6 +49,58 @@ const SYSTEM_PROMPT = [
 
 type AuthInstance = ReturnType<typeof betterAuth>;
 const authSchemaMigrations = new WeakMap<D1Database, Promise<void>>();
+const guestTrialSchema = new WeakMap<D1Database, Promise<void>>();
+const FREE_PREVIEW_MODULES = new Set([
+	"analysis", "strategy", "finance",
+	"operations", "projects", "sop",
+	"hr", "sales", "marketing",
+	"risk", "it", "knowledge",
+]);
+
+async function ensureGuestTrialSchema(database: D1Database): Promise<void> {
+	const existing = guestTrialSchema.get(database);
+	if (existing) {
+		await existing;
+		return;
+	}
+
+	const creation = database.prepare(
+		'CREATE TABLE IF NOT EXISTS "guest_trial_usage" (' +
+			'"trialKey" TEXT NOT NULL PRIMARY KEY, ' +
+			'"createdAt" TEXT NOT NULL' +
+		')',
+	).run().then(() => undefined);
+
+	guestTrialSchema.set(database, creation);
+	try {
+		await creation;
+	} catch (error) {
+		guestTrialSchema.delete(database);
+		throw error;
+	}
+}
+
+async function claimGuestPreview(request: Request, env: Env): Promise<boolean> {
+	const ipAddress = request.headers.get("cf-connecting-ip")?.trim();
+	const userAgent = request.headers.get("user-agent") || "unknown";
+	const secret = resolveBetterAuthSecret(env);
+	if (!ipAddress || !secret) return false;
+
+	const digest = await crypto.subtle.digest(
+		"SHA-256",
+		new TextEncoder().encode(secret + ":twin-ai-free-preview:" + ipAddress + ":" + userAgent),
+	);
+	const trialKey = Array.from(new Uint8Array(digest))
+		.map((byte) => byte.toString(16).padStart(2, "0"))
+		.join("");
+
+	await ensureGuestTrialSchema(env.DB);
+	const result = await env.DB.prepare(
+		'INSERT OR IGNORE INTO "guest_trial_usage" ("trialKey", "createdAt") VALUES (?, ?)',
+	).bind(trialKey, new Date().toISOString()).run();
+
+	return result.meta.changes === 1;
+}
 
 async function ensureAuthDatabaseSchema(
 	auth: AuthInstance,
@@ -361,7 +413,7 @@ export default {
 		// API Routes
 		if (url.pathname === "/api/chat") {
 			if (request.method === "POST") {
-				return handleChatRequest(request, env);
+				return handleChatRequest(request, env, ctx);
 			}
 			return new Response("Method not allowed", { status: 405 });
 		}
@@ -376,10 +428,42 @@ export default {
 async function handleChatRequest(
 	request: Request,
 	env: Env,
+	ctx: ExecutionContext,
 ): Promise<Response> {
 	try {
-		const body = (await request.json()) as { messages?: ChatMessage[] };
+		const body = (await request.json()) as {
+			messages?: ChatMessage[];
+			previewModule?: string;
+		};
 		const messages = Array.isArray(body.messages) ? body.messages : [];
+
+		// Every full chat interaction requires an authenticated account.
+		// Anonymous visitors may consume one predefined module preview.
+		const auth = getAuth(env, new URL(request.url).origin, ctx);
+		await ensureAuthDatabaseSchema(auth, env.DB);
+		const session = await auth.api.getSession({ headers: request.headers });
+		if (!session) {
+			const previewModule = body.previewModule || "";
+			const includesUploadedDocument = messages.some((message) =>
+				typeof message?.content === "string" &&
+				message.content.includes("KONTEN DOKUMEN UNTUK DIANALISIS"),
+			);
+
+			if (!FREE_PREVIEW_MODULES.has(previewModule) || includesUploadedDocument) {
+				return Response.json({
+					code: "AUTH_REQUIRED",
+					message: "Silakan daftar atau masuk untuk melanjutkan penggunaan TWIN AI.",
+				}, { status: 401, headers: { "Cache-Control": "no-store" } });
+			}
+
+			const previewClaimed = await claimGuestPreview(request, env);
+			if (!previewClaimed) {
+				return Response.json({
+					code: "FREE_PREVIEW_USED",
+					message: "Kesempatan mencoba gratis sudah digunakan. Silakan daftar atau masuk untuk melanjutkan.",
+				}, { status: 403, headers: { "Cache-Control": "no-store" } });
+			}
+		}
 
 		// The server controls the system prompt; clients cannot replace it.
 		const userMessages = messages.filter(
