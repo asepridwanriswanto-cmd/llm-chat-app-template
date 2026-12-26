@@ -9,7 +9,7 @@
 		<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Sora:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 		<meta
 			name="description"
-			content="TWIN AI adalah asisten AI bisnis dari Twin Energetic untuk membantu pemilik usaha dan tim memahami dokumen, menganalisis informasi, serta menata pekerjaan operasional."
+			content="TWIN AI adalah asisten AI bisnis dan organisasi dari Twin Energetic untuk membantu tim memahami dokumen, menganalisis informasi, dan menata pekerjaan operasional."
 		/>
 		<title>TWIN AI — Asisten AI Bisnis</title>
 		<style>
@@ -279,6 +279,37 @@
 				line-height: 1.55;
 				text-align: left;
 			}
+
+			.module-catalog { display: grid; gap: 11px; max-width: 760px; margin: 0 auto; text-align: left; }
+			.module-group { overflow: hidden; border: 1px solid #e3e9f2; border-radius: 15px; background: #fff; transition: border-color .18s, box-shadow .18s; }
+			.module-group[open] { border-color: #cbd5ff; box-shadow: 0 8px 22px rgba(18, 35, 66, .045); }
+			.module-group-summary { display: flex; align-items: center; gap: 12px; min-height: 68px; padding: 12px 15px; cursor: pointer; list-style: none; user-select: none; }
+			.module-group-summary::-webkit-details-marker { display: none; }
+			.module-group-summary::marker { content: ""; }
+			.module-group-icon { width: 38px; height: 38px; flex: 0 0 38px; display: grid; place-items: center; border-radius: 11px; background: linear-gradient(145deg, #eef1ff, #e8f7fa); color: #536dfe; font-size: 20px; font-weight: 700; }
+			.module-group-copy { min-width: 0; flex: 1; display: grid; gap: 3px; }
+			.module-group-copy strong { color: #172238; font-size: 14px; line-height: 1.4; }
+			.module-group-copy small { color: #748098; font-size: 12px; line-height: 1.45; }
+			.module-count { flex: 0 0 auto; padding: 5px 9px; border-radius: 999px; background: #f3f5fa; color: #66738a; font-size: 11px; font-weight: 700; }
+			.module-chevron { width: 9px; height: 9px; margin: 0 3px 4px 2px; border-right: 2px solid #77839a; border-bottom: 2px solid #77839a; transform: rotate(45deg); transition: transform .18s; }
+			.module-group[open] .module-chevron { margin-top: 6px; transform: rotate(225deg); }
+			.module-item-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; padding: 0 12px 12px; }
+			.module-card { min-height: 78px; align-items: center; padding: 12px; background: #fbfcff; }
+			.module-card strong { font-size: 13px; line-height: 1.4; }
+			.module-card small { font-size: 11px; line-height: 1.5; }
+			.module-card .suggestion-icon { flex: 0 0 31px; }
+			.module-group-summary:hover { background: #fbfcff; }
+			.module-group-summary:focus-visible { outline: 3px solid #55d9e8; outline-offset: -3px; }
+			@media (max-width: 760px) {
+				.module-group-summary { min-height: 64px; padding: 11px 12px; gap: 9px; }
+				.module-group-copy strong { font-size: 13px; }
+				.module-group-copy small { font-size: 11px; }
+				.module-item-grid { grid-template-columns: 1fr; gap: 7px; padding: 0 9px 9px; }
+				.module-card { min-height: 68px; padding: 11px; }
+				.module-card strong { font-size: 13px; }
+				.module-card small { font-size: 11px; }
+			}
+
 			.hidden { display: none !important; }
 
 			.chat-messages {
@@ -934,7 +965,7 @@
 				<span class="brand-mark" aria-hidden="true"></span>
 				<span class="brand-copy">
 					<strong>TWIN AI</strong>
-					<small>AI Business Assistant · by Twin Energetic</small>
+					<small>Business &amp; Enterprise AI Assistant · by Twin Energetic</small>
 				</span>
 			</a>
 			<div class="topbar-actions">
@@ -964,9 +995,9 @@
 			<section class="chat-card" aria-label="Percakapan TWIN AI">
 				<div class="chat-heading">
 					<div>
-						<p class="eyebrow">ASISTEN AI UNTUK BISNIS</p>
-						<h1>Bantu bisnis bekerja lebih cerdas.</h1>
-						<p class="heading-description">Analisis dokumen dan data yang Anda berikan, susun langkah operasional, serta siapkan ide untuk membantu pekerjaan tim.</p>
+						<p class="eyebrow">ASISTEN AI UNTUK BISNIS &amp; ORGANISASI</p>
+						<h1>Bantu organisasi bekerja lebih cerdas.</h1>
+						<p class="heading-description">Dari tim operasional hingga manajemen perusahaan: analisis informasi, susun dokumen kerja, dan siapkan keputusan berdasarkan data yang Anda berikan.</p>
 					</div>
 					<span class="model-label">Business AI · Workers AI</span>
 				</div>
@@ -980,26 +1011,73 @@
 							</svg>
 						</div>
 						<h2>Apa yang ingin Anda selesaikan hari ini?</h2>
-						<p>TWIN AI membantu pemilik usaha dan tim memahami informasi, menata pekerjaan, serta menentukan langkah berikutnya dengan lebih terarah.</p>
-						<div class="capability-note" role="note">Saat ini TWIN AI menganalisis pesan dan dokumen yang Anda masukkan. Aplikasi belum terhubung otomatis ke sistem kasir, ERP, rekening, WhatsApp, atau database perusahaan.</div>
-						<div class="suggestion-grid">
-							<button class="suggestion-card" type="button" data-prompt="Saya akan mengunggah laporan penjualan atau keuangan. Tolong analisis berdasarkan data di dokumen: rangkum angka penting, tren yang terlihat, hal yang perlu diperhatikan, dan pertanyaan lanjutan. Jangan membuat angka yang tidak ada.">
-								<span class="suggestion-icon">▤</span>
-								<span><strong>Analisis laporan</strong><small>Pahami angka dan temukan hal penting</small></span>
-							</button>
-							<button class="suggestion-card" type="button" data-prompt="Bantu saya membuat SOP untuk bisnis saya. Tanyakan maksimal tiga hal yang benar-benar diperlukan, satu pertanyaan setiap kali. Jangan bertanya hal yang sudah saya jelaskan atau hal yang tidak berkaitan dengan prosedur kerja. Jika informasinya sudah cukup, langsung susun draf SOP yang ringkas, jelas, dan bisa diterapkan. Tandai informasi yang belum diketahui dengan '[Perlu dikonfirmasi]'.">
-								<span class="suggestion-icon">☷</span>
-								<span><strong>SOP &amp; operasional</strong><small>Rapikan proses kerja dan tanggung jawab</small></span>
-							</button>
-							<button class="suggestion-card" type="button" data-prompt="Bantu saya mengevaluasi penjualan dan pengalaman pelanggan berdasarkan informasi yang saya berikan. Pisahkan temuan dari dugaan, lalu berikan rekomendasi tindakan yang realistis.">
-								<span class="suggestion-icon">↗</span>
-								<span><strong>Penjualan &amp; pelanggan</strong><small>Evaluasi dan susun langkah perbaikan</small></span>
-							</button>
-							<button class="suggestion-card" type="button" data-prompt="Saya pemilik atau pengelola bisnis. Bantu saya menyusun rencana kerja untuk mencapai tujuan bisnis. Mulai dari target, kondisi sekarang, kendala, prioritas, dan langkah 30 hari. Jangan mengasumsikan kondisi yang belum saya berikan.">
-								<span class="suggestion-icon">◎</span>
-								<span><strong>Rencana bisnis</strong><small>Ubah target menjadi prioritas kerja</small></span>
-							</button>
-						</div>
+						<p>TWIN AI membantu tim usaha hingga perusahaan mengolah informasi, memperbaiki proses kerja, dan mengambil keputusan berdasarkan data yang Anda berikan.</p>
+						<div class="capability-note" role="note">Pilih salah satu dari 12 modul pekerjaan atau langsung tulis kebutuhan Anda. Saat ini TWIN AI menganalisis pesan dan dokumen yang Anda berikan; aplikasi belum terhubung otomatis ke ERP, CRM, HRIS, sistem kasir, rekening, atau database perusahaan.</div>
+						<div class="module-catalog" aria-label="Modul pekerjaan TWIN AI"><details class="module-group" open>
+  <summary class="module-group-summary">
+   <span class="module-group-icon" aria-hidden="true">◈</span>
+   <span class="module-group-copy"><strong>Manajemen & Strategi</strong><small>Arah perusahaan, kinerja, dan keputusan penting</small></span>
+   <span class="module-count">3 modul</span>
+   <span class="module-chevron" aria-hidden="true"></span>
+  </summary>
+  <div class="module-item-grid"><button class="suggestion-card module-card" type="button" data-prompt="Bantu saya menganalisis data atau laporan bisnis yang saya berikan. Ringkas temuan utama, angka penting, perbandingan periode, anomali, dan rekomendasi tindakan. Pisahkan fakta, perhitungan, asumsi, dan hal yang belum dapat disimpulkan. Jangan mengarang angka. Jika data belum tersedia, minta hanya informasi paling penting.">
+   <span class="suggestion-icon" aria-hidden="true">▤</span>
+   <span><strong>Analisis Data & Laporan</strong><small>Baca angka dan temukan hal penting</small></span>
+  </button><button class="suggestion-card module-card" type="button" data-prompt="Bantu saya menyusun atau mengevaluasi strategi bisnis dan manajemen. Buat tujuan, prioritas, pilihan strategi, risiko, ukuran keberhasilan, dan rencana tindak lanjut. Gunakan kondisi yang saya berikan; jangan mengarang fakta. Ajukan maksimal tiga pertanyaan klarifikasi jika benar-benar diperlukan, satu per satu, lalu berikan rekomendasi yang bisa dijalankan.">
+   <span class="suggestion-icon" aria-hidden="true">◎</span>
+   <span><strong>Strategi & Manajemen</strong><small>Susun prioritas dan rencana perusahaan</small></span>
+  </button><button class="suggestion-card module-card" type="button" data-prompt="Bantu saya meninjau anggaran, arus kas, biaya, dan pengendalian keuangan berdasarkan data yang saya berikan. Tunjukkan perhitungan dengan jelas, tandai selisih atau risiko, dan bedakan data aktual dari perkiraan. Jangan mengarang angka atau menggantikan pemeriksaan akuntan. Jika informasi kurang, tanyakan hal paling penting saja.">
+   <span class="suggestion-icon" aria-hidden="true">Rp</span>
+   <span><strong>Keuangan & Pengendalian</strong><small>Anggaran, arus kas, biaya, dan kontrol</small></span>
+  </button></div></details><details class="module-group">
+  <summary class="module-group-summary">
+   <span class="module-group-icon" aria-hidden="true">⇄</span>
+   <span class="module-group-copy"><strong>Operasional Perusahaan</strong><small>Proses kerja, rantai pasok, dan pelaksanaan proyek</small></span>
+   <span class="module-count">3 modul</span>
+   <span class="module-chevron" aria-hidden="true"></span>
+  </summary>
+  <div class="module-item-grid"><button class="suggestion-card module-card" type="button" data-prompt="Bantu saya mengevaluasi atau memperbaiki operasional dan rantai pasok, termasuk pengadaan, persediaan, pemasok, distribusi, kualitas, dan pemeliharaan. Petakan proses, titik hambatan, risiko, serta usulan perbaikan. Berikan langkah praktis sesuai skala organisasi. Jangan menganggap Anda memiliki akses langsung ke sistem stok atau ERP.">
+   <span class="suggestion-icon" aria-hidden="true">⇄</span>
+   <span><strong>Operasional & Rantai Pasok</strong><small>Pengadaan, stok, pemasok, dan distribusi</small></span>
+  </button><button class="suggestion-card module-card" type="button" data-prompt="Bantu saya menyusun atau meninjau rencana proyek. Buat tujuan, ruang lingkup, hasil kerja, tahapan, penanggung jawab, jadwal, kebutuhan sumber daya, risiko, dan cara memantau progres. Jangan membuat tanggal atau komitmen yang belum saya berikan; tandai yang belum pasti. Tanyakan hanya detail yang benar-benar diperlukan.">
+   <span class="suggestion-icon" aria-hidden="true">▦</span>
+   <span><strong>Manajemen Proyek</strong><small>Rencana kerja, jadwal, tugas, dan risiko</small></span>
+  </button><button class="suggestion-card module-card" type="button" data-prompt="Bantu saya membuat atau memperbaiki SOP, kebijakan internal, instruksi kerja, surat, atau notulen rapat. Gunakan bahasa yang jelas dan siap ditinjau. Untuk SOP, susun tujuan, ruang lingkup, peran, alat/dokumen, langkah kerja, standar, dan catatan. Maksimal tiga pertanyaan penting, satu per satu; jika belum lengkap, tandai [Perlu dikonfirmasi] dan tetap buat draf.">
+   <span class="suggestion-icon" aria-hidden="true">☷</span>
+   <span><strong>SOP, Kebijakan & Administrasi</strong><small>Dokumen kerja dan aturan internal</small></span>
+  </button></div></details><details class="module-group">
+  <summary class="module-group-summary">
+   <span class="module-group-icon" aria-hidden="true">♙</span>
+   <span class="module-group-copy"><strong>SDM & Pelanggan</strong><small>Tim, hubungan pelanggan, dan pertumbuhan pasar</small></span>
+   <span class="module-count">3 modul</span>
+   <span class="module-chevron" aria-hidden="true"></span>
+  </summary>
+  <div class="module-item-grid"><button class="suggestion-card module-card" type="button" data-prompt="Bantu saya menyusun kebutuhan SDM dan organisasi, seperti uraian jabatan, pembagian tanggung jawab, kriteria rekrutmen, orientasi, pelatihan, dan evaluasi kinerja. Buat hasil yang terstruktur dan adil. Jangan mengarang struktur atau kebijakan perusahaan. Untuk hal yang menyangkut hukum ketenagakerjaan, tandai bagian yang perlu diperiksa sesuai aturan yang berlaku.">
+   <span class="suggestion-icon" aria-hidden="true">♙</span>
+   <span><strong>SDM & Organisasi</strong><small>Jabatan, rekrutmen, kinerja, dan pelatihan</small></span>
+  </button><button class="suggestion-card module-card" type="button" data-prompt="Bantu saya menganalisis proses penjualan dan pengalaman pelanggan dari informasi yang saya berikan. Temukan pola, hambatan, peluang, masalah layanan, dan tindakan perbaikan. Bila tersedia, gunakan data per periode atau per segmen. Jangan mengarang hasil penjualan atau perilaku pelanggan; pisahkan temuan dari dugaan.">
+   <span class="suggestion-icon" aria-hidden="true">↗</span>
+   <span><strong>Penjualan & Pelanggan</strong><small>Kinerja penjualan dan pengalaman pelanggan</small></span>
+  </button><button class="suggestion-card module-card" type="button" data-prompt="Bantu saya merancang pemasaran dan komunikasi bisnis. Susun target audiens, nilai produk, pesan utama, kanal, ide kampanye, kalender konten, dan ukuran keberhasilan. Sesuaikan dengan anggaran dan sumber daya. Jangan mengarang hasil riset atau tren pasar; jelaskan jika suatu ide masih berupa hipotesis.">
+   <span class="suggestion-icon" aria-hidden="true">✦</span>
+   <span><strong>Pemasaran & Komunikasi</strong><small>Riset pasar, kampanye, dan konten</small></span>
+  </button></div></details><details class="module-group">
+  <summary class="module-group-summary">
+   <span class="module-group-icon" aria-hidden="true">⬡</span>
+   <span class="module-group-copy"><strong>Tata Kelola & Teknologi</strong><small>Risiko, sistem digital, dan pengetahuan organisasi</small></span>
+   <span class="module-count">3 modul</span>
+   <span class="module-chevron" aria-hidden="true"></span>
+  </summary>
+  <div class="module-item-grid"><button class="suggestion-card module-card" type="button" data-prompt="Bantu saya mengidentifikasi dan mengelola risiko serta menyiapkan pemeriksaan internal. Buat daftar risiko, dampak, kemungkinan, kontrol yang ada, tindakan mitigasi, penanggung jawab, dan bukti yang perlu disiapkan. Jangan menyatakan perusahaan sudah patuh atau lulus audit tanpa bukti. Tandai kebutuhan tinjauan ahli atau aturan resmi.">
+   <span class="suggestion-icon" aria-hidden="true">⬡</span>
+   <span><strong>Risiko, Audit & Kepatuhan</strong><small>Peta risiko, kontrol, dan persiapan audit</small></span>
+  </button><button class="suggestion-card module-card" type="button" data-prompt="Bantu saya menganalisis kebutuhan teknologi dan transformasi digital. Petakan proses saat ini, masalah, kebutuhan pengguna, fitur sistem, integrasi yang diinginkan, keamanan, prioritas, dan tahapan implementasi. Bedakan rekomendasi desain dari fitur yang benar-benar sudah tersedia. Jangan menganggap aplikasi terhubung ke sistem lain tanpa bukti.">
+   <span class="suggestion-icon" aria-hidden="true">⌘</span>
+   <span><strong>IT & Transformasi Digital</strong><small>Kebutuhan sistem dan peta jalan teknologi</small></span>
+  </button><button class="suggestion-card module-card" type="button" data-prompt="Bantu saya memahami dokumen perusahaan yang saya lampirkan atau kutip. Buat ringkasan, temukan kebijakan atau ketentuan penting, bandingkan beberapa dokumen, susun daftar keputusan dan tindak lanjut, serta tunjukkan bagian yang saling bertentangan. Sertakan nama dokumen atau bagian sumber bila tersedia. Jangan mengaku dapat mencari dokumen yang belum saya berikan.">
+   <span class="suggestion-icon" aria-hidden="true">▧</span>
+   <span><strong>Pengetahuan & Dokumen Perusahaan</strong><small>Ringkas, bandingkan, dan susun informasi</small></span>
+  </button></div></details></div>
 					</section>
 
 					<div id="chat-messages" class="chat-messages" aria-live="polite"></div>
