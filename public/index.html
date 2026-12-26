@@ -823,7 +823,70 @@
 				.suggestion-grid { grid-template-columns: 1fr; }
 				.suggestion-card { min-height: 63px; }
 			}
-		</style>
+	
+			/* Typography adjustments for comfortable reading */
+			body { font-size: 16px; }
+			.brand-copy small { font-size: 12px; }
+			.status { font-size: 13px; }
+			.new-chat, .account-toggle, .history-toggle { font-size: 13px; }
+			.eyebrow { font-size: 11px; letter-spacing: 1.1px; }
+			h1 { font-size: clamp(25px, 3vw, 32px); }
+			.heading-description { font-size: 15px; line-height: 1.65; }
+			.model-label { font-size: 12px; }
+			.welcome-screen h2 { font-size: clamp(25px, 4vw, 34px); line-height: 1.25; }
+			.welcome-screen > p { font-size: 16px; line-height: 1.7; }
+			.capability-note { padding: 12px 15px; font-size: 13px; line-height: 1.7; }
+			.suggestion-card { min-height: 88px; padding: 16px; }
+			.suggestion-card strong { font-size: 14px; line-height: 1.45; }
+			.suggestion-card small { font-size: 12px; line-height: 1.55; }
+			.message-label { font-size: 12px; }
+			.message-bubble { font-size: 15px; line-height: 1.7; }
+			.typing-indicator { font-size: 13px; }
+			#send-button { font-size: 14px; }
+			.composer-note { font-size: 12px; line-height: 1.5; }
+			#attach-button { font-size: 13px; }
+			.attachment-help, #file-status { font-size: 12px; line-height: 1.5; }
+			.attachment-chip { font-size: 12px; }
+			.attachment-badge { font-size: 11px; }
+			.page-footer { font-size: 12px; line-height: 1.6; }
+			.auth-header p { font-size: 13px; }
+			.auth-tabs button { font-size: 13px; }
+			.auth-field label { font-size: 13px; }
+			.auth-field input { font-size: 14px; }
+			.auth-submit, .auth-logout { font-size: 14px; }
+			.auth-feedback { font-size: 12px; line-height: 1.6; }
+			.auth-secondary-action { font-size: 12px; }
+			.auth-note { font-size: 12px; line-height: 1.65; }
+			.history-sidebar-header small { font-size: 12px; }
+			.history-new { font-size: 13px; }
+			.history-empty { font-size: 13px; line-height: 1.7; }
+			.history-storage-note { font-size: 12px; line-height: 1.6; }
+			.history-item-title { font-size: 13px; }
+			.history-item-date { font-size: 11px; }
+
+			@media (max-width: 760px) {
+				.brand-copy small { font-size: 11px; }
+				.status { font-size: 12px; }
+				.new-chat, .account-toggle, .history-toggle { font-size: 12px; }
+				.chat-heading h1 { font-size: clamp(24px, 5.8vw, 29px); }
+				.heading-description { max-width: 100%; font-size: 14px; line-height: 1.6; }
+				.welcome-screen { padding: 34px 17px 28px; }
+				.welcome-screen h2 { font-size: clamp(24px, 6vw, 30px); }
+				.welcome-screen > p { font-size: 14px; line-height: 1.65; }
+				.capability-note { font-size: 12px; }
+				.suggestion-card { min-height: 82px; padding: 13px; }
+				.suggestion-card strong { font-size: 13px; }
+				.suggestion-card small { font-size: 11px; }
+				.message-bubble { font-size: 14px; }
+				.composer-note { font-size: 11px; }
+				.attachment-help, #file-status { font-size: 11px; }
+			}
+			@media (max-width: 380px) {
+				.suggestion-card strong { font-size: 13px; }
+				.suggestion-card small { font-size: 11px; }
+				.welcome-screen > p { font-size: 13px; }
+			}
+	</style>
 	</head>
 	<body>
 		<header class="topbar">
