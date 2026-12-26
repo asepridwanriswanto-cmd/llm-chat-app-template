@@ -3,7 +3,10 @@
 	<head>
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-		<meta name="theme-color" content="#101d33" />
+		<meta name="theme-color" content="#091426" />
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+		<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Sora:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 		<meta
 			name="description"
 			content="TWIN AI adalah asisten AI bisnis dari Twin Energetic untuk membantu pemilik usaha dan tim memahami dokumen, menganalisis informasi, serta menata pekerjaan operasional."
@@ -12,16 +15,22 @@
 		<style>
 			:root {
 				color-scheme: light;
-				--ink: #142238;
-				--muted: #68778e;
-				--line: #e4eaf2;
+				--ink: #101b2e;
+				--muted: #66738a;
+				--line: #e4e9f2;
 				--surface: #ffffff;
-				--canvas: #f3f6fb;
-				--blue: #526cf5;
-				--blue-dark: #3e54d0;
+				--canvas: #f6f8fc;
+				--navy: #091426;
+				--navy-2: #10213b;
+				--blue: #536dfe;
+				--blue-dark: #4357d6;
+				--cyan: #55d9e8;
+				--violet: #9274ff;
 				--blue-soft: #eef1ff;
 				--assistant: #f2f5fa;
-				--shadow: 0 18px 55px rgba(15, 32, 59, 0.09);
+				--font-head: "Sora", "Segoe UI", sans-serif;
+				--font-body: "DM Sans", "Segoe UI", sans-serif;
+				--shadow: 0 18px 55px rgba(18, 35, 66, 0.09);
 			}
 
 			* { box-sizing: border-box; }
@@ -34,16 +43,17 @@
 					radial-gradient(ellipse at 50% -20%, rgba(92, 131, 255, 0.12), transparent 50%),
 					var(--canvas);
 				color: var(--ink);
-				font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-				line-height: 1.55;
+				font-family: var(--font-body);
+				line-height: 1.6;
 			}
 
 			button, textarea { font: inherit; }
 			button { -webkit-tap-highlight-color: transparent; }
+			h1, h2, h3, h4, .brand-copy strong { font-family: var(--font-head); }
 
 			.topbar {
-				width: min(1060px, 100%);
-				min-height: 82px;
+				width: min(1160px, 100%);
+				min-height: 78px;
 				margin: 0 auto;
 				display: flex;
 				align-items: center;
@@ -59,19 +69,30 @@
 				text-decoration: none;
 			}
 			.brand-mark {
-				width: 43px;
-				height: 43px;
+				position: relative;
+				width: 39px;
+				height: 39px;
+				flex: 0 0 39px;
 				display: grid;
 				place-items: center;
-				border-radius: 14px;
-				color: white;
-				background: linear-gradient(145deg, #11213b, #536df5);
-				box-shadow: 0 7px 18px rgba(38, 57, 113, 0.24);
+				border-radius: 12px;
+				color: #fff;
+				background: var(--navy);
+				box-shadow: inset 0 0 0 1px rgba(255,255,255,.12);
 			}
-			.brand-mark svg { width: 25px; height: 25px; }
+			.brand-mark::before, .brand-mark::after {
+				content: "";
+				position: absolute;
+				width: 14px;
+				height: 14px;
+				border: 2px solid var(--cyan);
+				border-radius: 50%;
+			}
+			.brand-mark::before { transform: translate(-4px,-2px); }
+			.brand-mark::after { transform: translate(4px,3px); border-color: #9c8aff; }
 			.brand-copy { display: grid; line-height: 1.15; }
 			.brand-copy strong { font-size: 18px; letter-spacing: -0.5px; }
-			.brand-copy small { margin-top: 4px; color: var(--muted); font-size: 11px; }
+			.brand-copy small { margin-top: 4px; color: var(--muted); font-size: 10px; font-weight: 600; letter-spacing: .015em; }
 
 			.topbar-actions {
 				display: flex;
@@ -106,7 +127,7 @@
 			}
 			.new-chat:hover { border-color: #aebff5; background: #f9faff; }
 
-			.app-shell { width: min(1060px, 100%); margin: 0 auto; }
+			.app-shell { width: min(1160px, 100%); margin: 0 auto; }
 			.chat-card {
 				min-height: min(760px, calc(100vh - 125px));
 				display: flex;
@@ -124,8 +145,14 @@
 				justify-content: space-between;
 				gap: 20px;
 				padding: 25px 31px 22px;
-				border-bottom: 1px solid var(--line);
+				border-bottom: 1px solid rgba(255,255,255,.12);
+				background:
+					radial-gradient(ellipse at 88% 0%, rgba(83,109,254,.19), transparent 38%),
+					linear-gradient(115deg, var(--navy), var(--navy-2));
+				color: #fff;
 			}
+			.chat-heading h1 { color: #fff; }
+			.chat-heading .eyebrow { color: var(--cyan); }
 			.eyebrow {
 				margin: 0 0 6px;
 				color: var(--blue);
@@ -141,17 +168,17 @@
 			}
 			.heading-description {
 				margin: 8px 0 0;
-				color: var(--muted);
+				color: #c2cde0;
 				font-size: 13px;
 			}
 			.model-label {
 				flex: 0 0 auto;
 				margin-top: 3px;
 				padding: 6px 10px;
-				border: 1px solid #e5eaf6;
+				border: 1px solid rgba(255,255,255,.2);
 				border-radius: 999px;
-				background: #fafbff;
-				color: #63708b;
+				background: rgba(255,255,255,.07);
+				color: #d8e2f2;
 				font-size: 10px;
 				font-weight: 650;
 			}
@@ -244,7 +271,7 @@
 				margin: 0 auto 19px;
 				padding: 10px 13px;
 				border: 1px solid #e3eaf4;
-				border-left: 3px solid #58bfc9;
+				border-left: 3px solid #55d9e8;
 				border-radius: 10px;
 				background: #f8fafc;
 				color: #68778e;
@@ -285,9 +312,9 @@
 			}
 			.message-bubble p { margin: 0; white-space: pre-wrap; }
 			.user-message .message-bubble {
-				border-color: #315ee8;
+				border-color: #536dfe;
 				border-bottom-right-radius: 5px;
-				background: linear-gradient(145deg, #3d6df0, #3155d7);
+				background: linear-gradient(145deg, #536dfe, #6f60f2);
 				color: white;
 			}
 			.assistant-message .message-bubble { border-bottom-left-radius: 5px; }
@@ -322,7 +349,7 @@
 			.message-content blockquote {
 				margin: .6em 0;
 				padding: .4em .8em;
-				border-left: 3px solid #91a8f5;
+				border-left: 3px solid #9274ff;
 				color: #596780;
 				background: #f5f7fc;
 			}
@@ -341,7 +368,7 @@
 				width: 5px;
 				height: 5px;
 				border-radius: 50%;
-				background: #7893ee;
+				background: #536dfe;
 				animation: pulse 1s infinite ease-in-out;
 			}
 			.typing-dots span:nth-child(2) { animation-delay: .15s; }
@@ -367,8 +394,8 @@
 				transition: border-color .18s, box-shadow .18s;
 			}
 			.composer:focus-within {
-				border-color: #8ca7ff;
-				box-shadow: 0 0 0 3px rgba(49, 94, 232, 0.08);
+				border-color: #8f9fff;
+				box-shadow: 0 0 0 3px rgba(83, 109, 254, 0.09);
 			}
 			#user-input {
 				width: 100%;
@@ -393,7 +420,7 @@
 				gap: 7px;
 				border: 0;
 				border-radius: 10px;
-				background: var(--blue);
+				background: linear-gradient(110deg, var(--blue), var(--violet));
 				color: white;
 				font-size: 12px;
 				font-weight: 700;
@@ -578,14 +605,14 @@
 				color: var(--ink);
 				font-size: 13px;
 			}
-			.auth-field input:focus { border-color: #8ca7ff; box-shadow: 0 0 0 3px rgba(49, 94, 232, .08); }
+			.auth-field input:focus { border-color: #8f9fff; box-shadow: 0 0 0 3px rgba(83, 109, 254, .09); }
 			.auth-submit, .auth-logout {
 				width: 100%;
 				min-height: 43px;
 				margin-top: 3px;
 				border: 0;
 				border-radius: 10px;
-				background: var(--blue);
+				background: linear-gradient(110deg, var(--blue), var(--violet));
 				color: #fff;
 				font-size: 12px;
 				font-weight: 750;
@@ -801,12 +828,7 @@
 	<body>
 		<header class="topbar">
 			<a class="brand" href="/" aria-label="TWIN AI beranda">
-				<span class="brand-mark" aria-hidden="true">
-					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-						<path d="M12 3 4.5 7.2v9.6L12 21l7.5-4.2V7.2L12 3Z"></path>
-						<path d="m8.3 9.2 3.7-2 3.7 2M8.3 14.8l3.7 2 3.7-2M12 7.2v9.6"></path>
-					</svg>
-				</span>
+				<span class="brand-mark" aria-hidden="true"></span>
 				<span class="brand-copy">
 					<strong>TWIN AI</strong>
 					<small>AI Business Assistant · by Twin Energetic</small>
