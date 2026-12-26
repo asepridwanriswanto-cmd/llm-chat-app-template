@@ -6,7 +6,7 @@
  *
  * @license MIT
  */
-import { betterAuth } from "better-auth";
+import { betterAuth, type BetterAuthOptions } from "better-auth";
 import { getMigrations } from "better-auth/db/migration";
 import { importPKCS8, SignJWT } from "jose";
 import { Env, ChatMessage } from "./types";
@@ -222,29 +222,24 @@ function getAuth(env: Env, origin: string, ctx: ExecutionContext): AuthInstance 
 
 	// Configure only providers whose credentials are present in Worker secrets.
 	// This keeps password-based sign-in available before OAuth setup is complete.
-	const socialProviders = {
-		...(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET
-			? {
-				google: {
-					clientId: env.GOOGLE_CLIENT_ID,
-					clientSecret: env.GOOGLE_CLIENT_SECRET,
-					prompt: "select_account" as const,
-				},
-			}
-			: {}),
-		...(env.APPLE_CLIENT_ID && env.APPLE_TEAM_ID && env.APPLE_KEY_ID && env.APPLE_PRIVATE_KEY
-			? {
-				apple: async () => ({
-					clientId: env.APPLE_CLIENT_ID!,
-					clientSecret: await generateAppleClientSecret(env),
-				}),
-			}
-			: {}),
-	};
+	const socialProviders: NonNullable<BetterAuthOptions["socialProviders"]> = {};
+	if (env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET) {
+		socialProviders.google = {
+			clientId: env.GOOGLE_CLIENT_ID,
+			clientSecret: env.GOOGLE_CLIENT_SECRET,
+			prompt: "select_account",
+		};
+	}
+	if (env.APPLE_CLIENT_ID && env.APPLE_TEAM_ID && env.APPLE_KEY_ID && env.APPLE_PRIVATE_KEY) {
+		socialProviders.apple = async () => ({
+			clientId: env.APPLE_CLIENT_ID!,
+			clientSecret: await generateAppleClientSecret(env),
+		});
+	}
 
 	// Build a request-scoped auth instance so the email callback receives the
 	// correct Cloudflare ExecutionContext for waitUntil().
-	return betterAuth({
+	const authOptions: BetterAuthOptions = {
 		appName: "TWIN AI",
 		baseURL: origin,
 		basePath: "/api/auth",
@@ -278,7 +273,8 @@ function getAuth(env: Env, origin: string, ctx: ExecutionContext): AuthInstance 
 				ipAddressHeaders: ["cf-connecting-ip"],
 			},
 		},
-	});
+	};
+	return betterAuth(authOptions);
 }
 
 export default {
@@ -391,7 +387,7 @@ async function handleChatRequest(
 				enable_thinking: false,
 				clear_thinking: true,
 			},
-		} satisfies AiTextGenerationInput & { stream: true };
+		} satisfies AiTextGenerationInput & { stream: true; max_completion_tokens: number };
 
 		const stream = await env.AI.run<typeof MODEL_ID>(MODEL_ID, inputs);
 
