@@ -1479,6 +1479,7 @@ async function sendMessage() {
 		let buffer = "";
 		let responseText = "";
 		let streamFinished = false;
+		let responseWasTruncated = false;
 
 		function renderResponse() {
 			renderAssistantMarkdown(assistantContent, responseText);
@@ -1492,6 +1493,8 @@ async function sendMessage() {
 			}
 			try {
 				const parsed = JSON.parse(data);
+				const finishReason = parsed.choices?.[0]?.finish_reason || parsed.finish_reason;
+				if (finishReason === "length") responseWasTruncated = true;
 				let chunk = "";
 				if (typeof parsed.response === "string") {
 					chunk = parsed.response;
@@ -1530,6 +1533,7 @@ async function sendMessage() {
 			chatHistory.push({ role: "assistant", content: responseText, displayContent: responseText });
 			saveActiveConversation();
 			renderResponse();
+			if (responseWasTruncated) addTruncationNotice(assistantContent);
 			if (willUseGuestPreview && !currentUser) {
 				markGuestPreviewUsed();
 				addPreviewConversionCard(assistantContent);
@@ -1551,6 +1555,14 @@ async function sendMessage() {
 		userInput.focus();
 		chatWindow.scrollTop = chatWindow.scrollHeight;
 	}
+}
+
+function addTruncationNotice(contentElement) {
+	if (!contentElement || !contentElement.parentElement) return;
+	const notice = document.createElement("div");
+	notice.className = "response-truncation-notice";
+	notice.textContent = "Jawaban mencapai batas panjang. Untuk melanjutkan, ketik: “Lanjutkan dari bagian terakhir.”";
+	contentElement.parentElement.appendChild(notice);
 }
 
 function consumeSseEvents(input) {
