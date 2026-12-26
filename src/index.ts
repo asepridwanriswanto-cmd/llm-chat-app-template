@@ -8,6 +8,7 @@
  */
 import { betterAuth } from "better-auth";
 import { getMigrations } from "better-auth/db/migration";
+import { importPKCS8, SignJWT } from "jose";
 import { Env, ChatMessage } from "./types";
 
 // Model ID for Workers AI model
@@ -187,6 +188,29 @@ async function sendPasswordResetEmail(
 	}
 }
 
+async function generateAppleClientSecret(env: Env): Promise<string> {
+	const clientId = env.APPLE_CLIENT_ID;
+	const teamId = env.APPLE_TEAM_ID;
+	const keyId = env.APPLE_KEY_ID;
+	const privateKey = env.APPLE_PRIVATE_KEY?.replace(/\\n/g, "\n");
+
+	if (!clientId || !teamId || !keyId || !privateKey) {
+		throw new Error("Apple OAuth credentials are incomplete.");
+	}
+
+	const signingKey = await importPKCS8(privateKey, "ES256");
+	const now = Math.floor(Date.now() / 1000);
+
+	return new SignJWT({})
+		.setProtectedHeader({ alg: "ES256", kid: keyId })
+		.setIssuer(teamId)
+		.setSubject(clientId)
+		.setAudience("https://appleid.apple.com")
+		.setIssuedAt(now)
+		.setExpirationTime(now + 180 * 24 * 60 * 60)
+		.sign(signingKey);
+}
+
 function getAuth(env: Env, origin: string, ctx: ExecutionContext): AuthInstance {
 	const secret = resolveBetterAuthSecret(env);
 	if (!secret || secret.length < 32) {
@@ -196,6 +220,28 @@ function getAuth(env: Env, origin: string, ctx: ExecutionContext): AuthInstance 
 		throw new Error("D1 database binding DB is not configured.");
 	}
 
+	// Configure only providers whose credentials are present in Worker secrets.
+	// This keeps password-based sign-in available before OAuth setup is complete.
+	const socialProviders = {
+		...(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET
+			? {
+				google: {
+					clientId: env.GOOGLE_CLIENT_ID,
+					clientSecret: env.GOOGLE_CLIENT_SECRET,
+					prompt: "select_account" as const,
+				},
+			}
+			: {}),
+		...(env.APPLE_CLIENT_ID && env.APPLE_TEAM_ID && env.APPLE_KEY_ID && env.APPLE_PRIVATE_KEY
+			? {
+				apple: async () => ({
+					clientId: env.APPLE_CLIENT_ID!,
+					clientSecret: await generateAppleClientSecret(env),
+				}),
+			}
+			: {}),
+	};
+
 	// Build a request-scoped auth instance so the email callback receives the
 	// correct Cloudflare ExecutionContext for waitUntil().
 	return betterAuth({
@@ -204,7 +250,8 @@ function getAuth(env: Env, origin: string, ctx: ExecutionContext): AuthInstance 
 		basePath: "/api/auth",
 		secret,
 		database: env.DB,
-		trustedOrigins: [origin],
+		trustedOrigins: [origin, "https://appleid.apple.com"],
+		socialProviders,
 		emailAndPassword: {
 			enabled: true,
 			minPasswordLength: 8,
@@ -244,6 +291,16 @@ export default {
 		ctx: ExecutionContext,
 	): Promise<Response> {
 		const url = new URL(request.url);
+
+		// Expose provider availability without exposing any OAuth credentials.
+		if (url.pathname === "/api/auth/social-status" && request.method === "GET") {
+			return Response.json({
+				google: Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET),
+				apple: Boolean(env.APPLE_CLIENT_ID && env.APPLE_TEAM_ID && env.APPLE_KEY_ID && env.APPLE_PRIVATE_KEY),
+			}, {
+				headers: { "Cache-Control": "no-store" },
+			});
+		}
 
 		// Better Auth handles sign-up, sign-in, session lookup, and sign-out.
 		if (url.pathname === "/api/auth" || url.pathname.startsWith("/api/auth/")) {
