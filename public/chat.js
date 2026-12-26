@@ -201,10 +201,10 @@ function setAuthMode(mode) {
 			: "Kata sandi";
 
 	const titles = {
-		login: ["Akun TWIN AI", "Masuk untuk menggunakan akun TWIN AI kamu."],
-		signup: ["Buat akun TWIN AI", "Daftar agar percakapanmu bisa terhubung dengan akun."],
+		login: ["Akun TWIN AI", "Masuk untuk menggunakan akun TWIN AI Anda."],
+		signup: ["Buat akun TWIN AI", "Daftar agar riwayat percakapan Anda tersimpan di akun."],
 		forgot: ["Lupa kata sandi?", "Masukkan email akunmu untuk menerima tautan pemulihan."],
-		reset: ["Buat kata sandi baru", "Pilih kata sandi baru untuk akun TWIN AI kamu."],
+		reset: ["Buat kata sandi baru", "Buat kata sandi baru untuk akun TWIN AI Anda."],
 	};
 	authTitle.textContent = titles[authMode][0];
 	authSubtitle.textContent = titles[authMode][1];
@@ -504,7 +504,7 @@ function startNewChat() {
 	userInput.style.height = "auto";
 	renderAttachments();
 	renderHistory();
-	setFileStatus("File dibaca di browser; teksnya dikirim ke AI saat kamu mengirim pesan.", false);
+	setFileStatus("File dibaca di browser. Teks dokumen dikirim ke AI saat Anda mengirim pesan.", false);
 	userInput.focus();
 	chatWindow.scrollTop = 0;
 }
@@ -772,7 +772,7 @@ function createMessage(role, content, fileNames) {
 
 	const label = document.createElement("span");
 	label.className = "message-label";
-	label.textContent = role === "user" ? "Kamu" : "TWIN AI";
+	label.textContent = role === "user" ? "Anda" : "TWIN AI";
 
 	const bubble = document.createElement("div");
 	bubble.className = "message-bubble";
