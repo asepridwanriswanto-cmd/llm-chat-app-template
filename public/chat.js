@@ -213,7 +213,7 @@ function openRegistrationGate(message) {
 		authSubtitle.textContent = "Buat akun gratis agar Anda dapat terus menggunakan TWIN AI.";
 		authDialog.showModal();
 	}
-	setAuthFeedback(message, "error");
+	setAuthFeedback(message, "info");
 }
 
 function addPreviewConversionCard(contentElement) {
@@ -244,6 +244,7 @@ function setAuthFeedback(message, type) {
 	authFeedback.textContent = message || "";
 	authFeedback.classList.toggle("error", type === "error");
 	authFeedback.classList.toggle("success", type === "success");
+	authFeedback.classList.toggle("info", type === "info");
 }
 
 function setAuthMode(mode) {
