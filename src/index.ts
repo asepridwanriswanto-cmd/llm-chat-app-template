@@ -58,10 +58,10 @@ const MAX_MODEL_MESSAGES = 10;
 const MAX_MODEL_INPUT_CHARS = 42000;
 const DEFAULT_DAILY_NEURON_BUDGET = 8000;
 const PLAN_CATALOG = {
-	free: { name: "Gratis", priceIdr: 0, monthlyResponses: 10 },
-	starter: { name: "Starter", priceIdr: 25000, monthlyResponses: 100 },
-	professional: { name: "Professional", priceIdr: 50000, monthlyResponses: 250 },
-	business: { name: "Business", priceIdr: 125000, monthlyResponses: 600 },
+	free: { name: "Gratis", priceIdr: 0, dailyResponses: 10 },
+	starter: { name: "Starter", priceIdr: 25000, dailyResponses: 100 },
+	professional: { name: "Professional", priceIdr: 50000, dailyResponses: 250 },
+	business: { name: "Business", priceIdr: 125000, dailyResponses: 600 },
 } as const;
 type PlanCode = keyof typeof PLAN_CATALOG;
 
@@ -124,7 +124,7 @@ function getJakartaUsagePeriod(now = new Date()): { month: string; resetsAt: str
 	return { month, resetsAt: new Date(nextMonthUtc).toISOString() };
 }
 
-function getPlanUsagePeriod(planCode: PlanCode, now = new Date()): {
+function getPlanUsagePeriod(_planCode: PlanCode, now = new Date()): {
 	key: string;
 	periodLabel: string;
 	resetLabel: string;
@@ -132,28 +132,18 @@ function getPlanUsagePeriod(planCode: PlanCode, now = new Date()): {
 } {
 	const offsetMs = 7 * 60 * 60 * 1000;
 	const jakartaNow = new Date(now.getTime() + offsetMs);
+	const localDate = jakartaNow.toISOString().slice(0, 10);
+	const nextDayUtc = Date.UTC(
+		jakartaNow.getUTCFullYear(),
+		jakartaNow.getUTCMonth(),
+		jakartaNow.getUTCDate() + 1,
+	) - offsetMs;
 
-	if (planCode === "free") {
-		const localDate = jakartaNow.toISOString().slice(0, 10);
-		const nextDayUtc = Date.UTC(
-			jakartaNow.getUTCFullYear(),
-			jakartaNow.getUTCMonth(),
-			jakartaNow.getUTCDate() + 1,
-		) - offsetMs;
-		return {
-			key: "daily:" + localDate,
-			periodLabel: "hari ini",
-			resetLabel: "besok pukul 00.00 WIB",
-			resetsAt: new Date(nextDayUtc).toISOString(),
-		};
-	}
-
-	const monthPeriod = getJakartaUsagePeriod(now);
 	return {
-		key: monthPeriod.month,
-		periodLabel: "bulan ini",
-		resetLabel: "tanggal 1 bulan depan",
-		resetsAt: monthPeriod.resetsAt,
+		key: "daily:" + localDate,
+		periodLabel: "hari ini",
+		resetLabel: "besok pukul 00.00 WIB",
+		resetsAt: new Date(nextDayUtc).toISOString(),
 	};
 }
 
@@ -208,12 +198,12 @@ async function getAccountUsage(
 		planCode,
 		planName: config.name,
 		priceIdr: config.priceIdr,
-		quotaLimit: config.monthlyResponses,
+		quotaLimit: config.dailyResponses,
 		periodLabel: usagePeriod.periodLabel,
 		resetLabel: usagePeriod.resetLabel,
 		periodKey: usagePeriod.key,
 		used,
-		remaining: Math.max(0, config.monthlyResponses - used),
+		remaining: Math.max(0, config.dailyResponses - used),
 		resetsAt: usagePeriod.resetsAt,
 	};
 }
