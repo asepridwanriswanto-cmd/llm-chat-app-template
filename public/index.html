@@ -94,6 +94,104 @@
 			.brand-copy strong { font-size: 18px; letter-spacing: -0.5px; }
 			.brand-copy small { margin-top: 4px; color: var(--muted); font-size: 10px; font-weight: 600; letter-spacing: .015em; }
 
+			.parent-company-bridge {
+				width: min(1160px, 100%);
+				margin: 0 auto 13px;
+				padding: 13px 16px 12px;
+				border: 1px solid #e0e7f2;
+				border-radius: 15px;
+				background: rgba(255,255,255,.88);
+				box-shadow: 0 7px 22px rgba(18,35,66,.035);
+			}
+			.parent-company-top {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				gap: 16px;
+			}
+			.parent-company-identity {
+				min-width: 0;
+				display: flex;
+				align-items: center;
+				gap: 11px;
+			}
+			.parent-company-mark {
+				position: relative;
+				width: 34px;
+				height: 34px;
+				flex: 0 0 34px;
+				border-radius: 10px;
+				background: #091426;
+				box-shadow: inset 0 0 0 1px rgba(255,255,255,.12);
+			}
+			.parent-company-mark::before, .parent-company-mark::after {
+				content: "";
+				position: absolute;
+				width: 12px;
+				height: 12px;
+				border: 2px solid #55d9e8;
+				border-radius: 50%;
+			}
+			.parent-company-mark::before { left: 7px; top: 8px; }
+			.parent-company-mark::after { right: 6px; bottom: 7px; border-color: #9c8aff; }
+			.parent-company-copy { display: grid; min-width: 0; gap: 2px; }
+			.parent-company-eyebrow {
+				color: #536dfe;
+				font-size: 9px;
+				font-weight: 800;
+				letter-spacing: .11em;
+			}
+			.parent-company-copy strong { color: #172238; font-size: 13px; line-height: 1.35; }
+			.parent-company-copy p { margin: 0; color: #6d7a90; font-size: 11px; line-height: 1.45; }
+			.parent-company-actions { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+			.parent-home-link, .parent-services-link {
+				display: inline-flex;
+				align-items: center;
+				justify-content: center;
+				gap: 7px;
+				min-height: 36px;
+				padding: 8px 12px;
+				border-radius: 9px;
+				font-size: 11px;
+				font-weight: 750;
+				text-decoration: none;
+				white-space: nowrap;
+				transition: background .18s, border-color .18s, transform .18s;
+			}
+			.parent-home-link {
+				border: 1px solid #d7dfed;
+				background: #fff;
+				color: #263753;
+			}
+			.parent-home-link:hover { border-color: #aebff5; background: #f6f8ff; transform: translateY(-1px); }
+			.parent-services-link { color: #5268e8; }
+			.parent-services-link:hover { background: #f1f3ff; }
+			.parent-service-list {
+				display: flex;
+				flex-wrap: wrap;
+				align-items: center;
+				gap: 6px;
+				margin: 10px 0 0 45px;
+				padding-top: 9px;
+				border-top: 1px solid #edf0f6;
+			}
+			.parent-service-label { margin-right: 2px; color: #8490a4; font-size: 10px; font-weight: 700; }
+			.parent-service-list a {
+				display: inline-flex;
+				padding: 4px 8px;
+				border: 1px solid #e8ecf4;
+				border-radius: 999px;
+				background: #fbfcff;
+				color: #53627b;
+				font-size: 10px;
+				line-height: 1.4;
+				text-decoration: none;
+			}
+			.parent-service-list a:hover { border-color: #cbd5ff; background: #f2f4ff; color: #4357d6; }
+			.parent-home-link:focus-visible, .parent-services-link:focus-visible, .parent-service-list a:focus-visible {
+				outline: 3px solid #55d9e8;
+				outline-offset: 2px;
+			}
 			.topbar-actions {
 				display: flex;
 				align-items: center;
@@ -938,6 +1036,16 @@
 				line-height: 1.5;
 			}
 
+			@media (max-width: 760px) {
+				.parent-company-bridge { margin-bottom: 10px; padding: 11px 12px; }
+				.parent-company-top { align-items: flex-start; flex-direction: column; gap: 10px; }
+				.parent-company-actions { width: 100%; flex-wrap: wrap; }
+				.parent-home-link { flex: 1 1 auto; }
+				.parent-services-link { flex: 0 0 auto; }
+				.parent-service-list { margin-left: 0; gap: 5px; }
+				.parent-service-label { flex-basis: 100%; }
+				.parent-service-list a { font-size: 9px; }
+			}
 			@media (max-width: 640px) {
 				body { padding: 0 10px 17px; }
 				.history-sidebar { top: 76px; bottom: 10px; left: 8px; width: min(310px, calc(100vw - 32px)); }
@@ -1057,6 +1165,32 @@
 				<button class="new-chat" id="new-chat-button" type="button">＋ Percakapan baru</button>
 			</div>
 		</header>
+
+		<section class="parent-company-bridge" aria-label="Twin Energetic, perusahaan induk TWIN AI">
+			<div class="parent-company-top">
+				<div class="parent-company-identity">
+					<span class="parent-company-mark" aria-hidden="true"></span>
+					<div class="parent-company-copy">
+						<span class="parent-company-eyebrow">BAGIAN DARI TWIN ENERGETIC</span>
+						<strong>Solusi digital untuk bisnis dan organisasi</strong>
+						<p>TWIN AI adalah salah satu produk. Twin Energetic juga menyediakan layanan teknologi dan pengembangan sistem bisnis.</p>
+					</div>
+				</div>
+				<nav class="parent-company-actions" aria-label="Navigasi situs Twin Energetic">
+					<a class="parent-home-link" href="https://twinenergetic.pages.dev/" aria-label="Kembali ke situs utama Twin Energetic">← Kembali ke situs utama</a>
+					<a class="parent-services-link" href="https://twinenergetic.pages.dev/#layanan">Lihat semua layanan ↗</a>
+				</nav>
+			</div>
+			<div class="parent-service-list" aria-label="Layanan Twin Energetic">
+				<span class="parent-service-label">Layanan Twin Energetic:</span>
+				<a href="https://twinenergetic.pages.dev/#layanan">Aplikasi bisnis &amp; kasir</a>
+				<a href="https://twinenergetic.pages.dev/#layanan">Otomasi proses kerja</a>
+				<a href="https://twinenergetic.pages.dev/#layanan">Solusi &amp; integrasi AI</a>
+				<a href="https://twinenergetic.pages.dev/#layanan">Excel, Google Sheets &amp; AppSheet</a>
+				<a href="https://twinenergetic.pages.dev/#layanan">Website &amp; web application</a>
+				<a href="https://twinenergetic.pages.dev/#layanan">Sistem laporan &amp; dashboard</a>
+			</div>
+		</section>
 
 		<div class="history-backdrop" id="history-backdrop"></div>
 		<aside class="history-sidebar" id="history-sidebar" aria-label="Riwayat percakapan" aria-hidden="true">
