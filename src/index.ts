@@ -387,7 +387,14 @@ async function handleChatRequest(
 				enable_thinking: false,
 				clear_thinking: true,
 			},
-		} satisfies AiTextGenerationInput & { stream: true; max_completion_tokens: number };
+		} satisfies AiTextGenerationInput & {
+			stream: true;
+			max_completion_tokens: number;
+			chat_template_kwargs: {
+				enable_thinking: boolean;
+				clear_thinking: boolean;
+			};
+		};
 
 		const stream = await env.AI.run<typeof MODEL_ID>(MODEL_ID, inputs);
 
