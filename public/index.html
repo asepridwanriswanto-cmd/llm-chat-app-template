@@ -280,6 +280,32 @@
 				text-align: left;
 			}
 
+			.plan-purchase-card {
+				margin-top: 13px;
+				padding: 15px;
+				border: 1px solid #dfe6f5;
+				border-radius: 13px;
+				background: linear-gradient(135deg, #f8faff, #f0fbfc);
+			}
+			.plan-purchase-heading { display: block; color: #172238; font-size: 14px; }
+			.plan-purchase-description { margin: 5px 0 12px; color: #66738a; font-size: 12px; line-height: 1.55; }
+			.plan-purchase-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+			.plan-purchase-option {
+				display: grid;
+				gap: 3px;
+				padding: 10px;
+				border: 1px solid #dce4f2;
+				border-radius: 10px;
+				background: #fff;
+				color: #18263e;
+				text-decoration: none;
+				transition: border-color .18s, transform .18s;
+			}
+			.plan-purchase-option:hover { border-color: #536dfe; transform: translateY(-1px); }
+			.plan-purchase-option strong { font-size: 12px; }
+			.plan-purchase-option span { color: #536dfe; font-size: 13px; font-weight: 800; }
+			.plan-purchase-option small { color: #7a879b; font-size: 10px; line-height: 1.4; }
+			@media (max-width: 560px) { .plan-purchase-options { grid-template-columns: 1fr; } }
 			.response-truncation-notice {
 				margin-top: 10px;
 				padding: 9px 12px;
@@ -1228,8 +1254,8 @@
 					<div class="auth-plan-summary" id="auth-plan-summary">
 						<strong id="auth-plan-title">Paket Gratis</strong>
 						<p id="auth-plan-usage">Memuat kuota penggunaan...</p>
-						<small>Starter Rp25.000 (100 jawaban) · Professional Rp50.000 (250 jawaban) · Business Rp125.000 (600 jawaban).</small>
-						<a href="https://wa.me/6282311312697?text=Halo%20Twin%20Energetic%2C%20saya%20ingin%20mengetahui%20paket%20berlangganan%20TWIN%20AI." target="_blank" rel="noopener noreferrer">Tanyakan paket berlangganan</a>
+						<small>Gratis: 10 jawaban/hari · Starter: Rp25.000 (100/bulan) · Professional: Rp50.000 (250/bulan) · Business: Rp125.000 (600/bulan).</small>
+						<a href="https://wa.me/6282311312697?text=Halo%20Twin%20Energetic%2C%20saya%20ingin%20memilih%20paket%20berlangganan%20TWIN%20AI.%20Mohon%20informasi%20pemesanan%20dan%20pembayaran." target="_blank" rel="noopener noreferrer">Pilih paket &amp; tanyakan pembayaran</a>
 					</div>
 					<button class="auth-logout" id="auth-logout" type="button">Keluar dari akun</button>
 				</div>
