@@ -77,6 +77,10 @@ let authMode = "login";
 let authBusy = false;
 let pendingResetToken = null;
 let socialProviderStatus = { google: false, apple: false };
+let authStateLoaded = false;
+let pendingPreviewModule = null;
+let guestPreviewUsed = readGuestPreviewFlag();
+const GUEST_PREVIEW_STORAGE_KEY = "twin-ai-free-preview-used-v1";
 
 userInput.addEventListener("input", function () {
 	this.style.height = "auto";
@@ -146,8 +150,10 @@ if (pendingResetToken) {
 } else {
 	refreshAuthState();
 }
-attachButton.addEventListener("click", function () {
-	if (!isProcessing && !isReadingFiles) fileInput.click();
+attachButton.addEventListener("click", async function () {
+	if (isProcessing || isReadingFiles) return;
+	if (!(await ensureSignedInForAction("mengunggah dokumen"))) return;
+	fileInput.click();
 });
 fileInput.addEventListener("change", async function () {
 	const files = Array.from(fileInput.files || []);
@@ -156,13 +162,83 @@ fileInput.addEventListener("change", async function () {
 });
 
 document.querySelectorAll(".suggestion-card").forEach(function (button) {
-	button.addEventListener("click", function () {
+	button.addEventListener("click", async function () {
 		if (isProcessing || isReadingFiles) return;
+		const signedIn = await ensureAuthState();
+		if (!signedIn && guestPreviewUsed) {
+			openRegistrationGate("Anda sudah menggunakan satu kesempatan mencoba gratis. Daftar untuk melanjutkan ke modul lainnya.");
+			return;
+		}
+		pendingPreviewModule = signedIn ? null : (button.dataset.previewModule || null);
 		userInput.value = button.dataset.prompt || "";
 		userInput.focus();
 		sendMessage();
 	});
 });
+
+function readGuestPreviewFlag() {
+	try {
+		return localStorage.getItem(GUEST_PREVIEW_STORAGE_KEY) === "true";
+	} catch (_) {
+		return false;
+	}
+}
+
+function markGuestPreviewUsed() {
+	guestPreviewUsed = true;
+	try {
+		localStorage.setItem(GUEST_PREVIEW_STORAGE_KEY, "true");
+	} catch (_) {
+		// Server-side D1 enforcement remains authoritative when storage is unavailable.
+	}
+}
+
+async function ensureAuthState() {
+	if (!authStateLoaded) await refreshAuthState();
+	return Boolean(currentUser);
+}
+
+async function ensureSignedInForAction(actionLabel) {
+	const signedIn = await ensureAuthState();
+	if (signedIn) return true;
+	openRegistrationGate("Silakan daftar atau masuk untuk " + actionLabel + ". Anda dapat mencoba satu jawaban gratis melalui salah satu modul.");
+	return false;
+}
+
+function openRegistrationGate(message) {
+	setAuthMode("signup");
+	if (!authDialog.open) {
+		updateAuthDialog();
+		authTitle.textContent = "Daftar untuk melanjutkan";
+		authSubtitle.textContent = "Buat akun gratis agar Anda dapat terus menggunakan TWIN AI.";
+		authDialog.showModal();
+	}
+	setAuthFeedback(message, "error");
+}
+
+function addPreviewConversionCard(contentElement) {
+	if (!contentElement || !contentElement.parentElement) return;
+	const card = document.createElement("div");
+	card.className = "preview-convert-card";
+
+	const copy = document.createElement("div");
+	copy.className = "preview-convert-copy";
+	const title = document.createElement("strong");
+	title.textContent = "Anda mendapatkan satu jawaban gratis.";
+	const detail = document.createElement("small");
+	detail.textContent = "Daftar atau masuk untuk melanjutkan percakapan, mengunggah dokumen, dan membuka semua modul TWIN AI.";
+	copy.append(title, detail);
+
+	const button = document.createElement("button");
+	button.type = "button";
+	button.className = "preview-convert-button";
+	button.textContent = "Daftar untuk melanjutkan";
+	button.addEventListener("click", function () {
+		openRegistrationGate("Buat akun agar Anda dapat melanjutkan pekerjaan di TWIN AI.");
+	});
+	card.append(copy, button);
+	contentElement.parentElement.appendChild(card);
+}
 
 function setAuthFeedback(message, type) {
 	authFeedback.textContent = message || "";
@@ -323,11 +399,13 @@ async function refreshAuthState() {
 		if (!response.ok) throw new Error("Gagal memeriksa sesi akun.");
 		const result = await response.json();
 		currentUser = result && result.user ? result.user : null;
+		authStateLoaded = true;
 		updateAuthDialog();
 		return currentUser;
 	} catch (error) {
 		console.warn("TWIN AI: status akun belum dapat diperiksa.", error);
 		currentUser = null;
+		authStateLoaded = true;
 		updateAuthDialog();
 		return null;
 	}
@@ -1215,6 +1293,7 @@ function renderAttachments() {
 async function processSelectedFiles(files) {
 	if (!files.length) return;
 	if (isProcessing || isReadingFiles) return;
+	if (!(await ensureSignedInForAction("mengunggah dan menganalisis dokumen"))) return;
 
 	isReadingFiles = true;
 	attachButton.disabled = true;
@@ -1292,7 +1371,15 @@ function buildDocumentContext(fileAttachments) {
 
 async function sendMessage() {
 	if (isReadingFiles) return;
+	const signedIn = await ensureAuthState();
 	const selectedAttachments = attachments.slice();
+	const previewModule = pendingPreviewModule;
+	const willUseGuestPreview = !signedIn && !guestPreviewUsed && Boolean(previewModule) && selectedAttachments.length === 0;
+	if (!signedIn && !willUseGuestPreview) {
+		pendingPreviewModule = null;
+		openRegistrationGate("Untuk mengirim pertanyaan sendiri atau melanjutkan percakapan, silakan daftar atau masuk terlebih dahulu.");
+		return;
+	}
 	const visibleMessage = userInput.value.trim() ||
 		(selectedAttachments.length ? "Tolong baca dan analisis dokumen yang saya lampirkan." : "");
 
@@ -1331,17 +1418,21 @@ async function sendMessage() {
 		const response = await fetch("/api/chat", {
 			method: "POST",
 			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({ messages: chatHistory }),
+			body: JSON.stringify({
+				messages: chatHistory,
+				...(willUseGuestPreview ? { previewModule: previewModule } : {})
+			}),
 		});
 
 		if (!response.ok) {
-			let detail = "";
-			try {
-				detail = await response.text();
-			} catch (_) {
-				// Keep the user-facing error simple if the response body is unavailable.
+			const errorPayload = await response.json().catch(function () { return {}; });
+			if (errorPayload.code === "AUTH_REQUIRED" || errorPayload.code === "FREE_PREVIEW_USED") {
+				assistantContent.textContent = errorPayload.message || "Silakan daftar untuk melanjutkan.";
+				openRegistrationGate(errorPayload.message || "Silakan daftar atau masuk untuk melanjutkan.");
+				pendingPreviewModule = null;
+				return;
 			}
-			throw new Error("Chat API returned " + response.status + (detail ? ": " + detail.slice(0, 300) : ""));
+			throw new Error(errorPayload.message || "Permintaan TWIN AI gagal. Silakan coba lagi.");
 		}
 		if (!response.body) throw new Error("Response body is unavailable.");
 
@@ -1401,6 +1492,10 @@ async function sendMessage() {
 			chatHistory.push({ role: "assistant", content: responseText, displayContent: responseText });
 			saveActiveConversation();
 			renderResponse();
+			if (willUseGuestPreview && !currentUser) {
+				markGuestPreviewUsed();
+				addPreviewConversionCard(assistantContent);
+			}
 		} else {
 			assistantContent.textContent = "Maaf, belum ada jawaban yang diterima. Silakan coba kirim ulang pertanyaanmu.";
 		}
@@ -1413,6 +1508,7 @@ async function sendMessage() {
 		userInput.disabled = false;
 		sendButton.disabled = false;
 		attachButton.disabled = false;
+		pendingPreviewModule = null;
 		userInput.focus();
 		chatWindow.scrollTop = chatWindow.scrollHeight;
 	}
