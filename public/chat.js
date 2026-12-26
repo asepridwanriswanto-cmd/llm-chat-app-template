@@ -224,17 +224,17 @@ function addPreviewConversionCard(contentElement) {
 	const copy = document.createElement("div");
 	copy.className = "preview-convert-copy";
 	const title = document.createElement("strong");
-	title.textContent = "Anda mendapatkan satu jawaban gratis.";
+	title.textContent = "Semoga jawaban ini bermanfaat.";
 	const detail = document.createElement("small");
-	detail.textContent = "Daftar atau masuk untuk melanjutkan percakapan, mengunggah dokumen, dan membuka semua modul TWIN AI.";
+	detail.textContent = "Anda dapat melanjutkan percakapan, menyimpan riwayat pekerjaan, dan menggunakan modul lainnya dengan masuk atau membuat akun TWIN AI. Pendaftaran akun tidak dipungut biaya.";
 	copy.append(title, detail);
 
 	const button = document.createElement("button");
 	button.type = "button";
 	button.className = "preview-convert-button";
-	button.textContent = "Daftar untuk melanjutkan";
+	button.textContent = "Masuk atau daftar";
 	button.addEventListener("click", function () {
-		openRegistrationGate("Buat akun agar Anda dapat melanjutkan pekerjaan di TWIN AI.");
+		openRegistrationGate("Silakan masuk atau buat akun TWIN AI untuk melanjutkan pekerjaan Anda.");
 	});
 	card.append(copy, button);
 	contentElement.parentElement.appendChild(card);
