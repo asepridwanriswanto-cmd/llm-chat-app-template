@@ -444,12 +444,20 @@ async function handleChatRequest(
 		const session = await auth.api.getSession({ headers: request.headers });
 		if (!session) {
 			const previewModule = body.previewModule || "";
+			const guestUserMessages = messages.filter((message) =>
+				message && message.role === "user" && typeof message.content === "string",
+			);
 			const includesUploadedDocument = messages.some((message) =>
 				typeof message?.content === "string" &&
 				message.content.includes("KONTEN DOKUMEN UNTUK DIANALISIS"),
 			);
+			const validSingleModulePreview =
+				FREE_PREVIEW_MODULES.has(previewModule) &&
+				guestUserMessages.length === 1 &&
+				guestUserMessages[0].content.length <= 1200 &&
+				!includesUploadedDocument;
 
-			if (!FREE_PREVIEW_MODULES.has(previewModule) || includesUploadedDocument) {
+			if (!validSingleModulePreview) {
 				return Response.json({
 					code: "AUTH_REQUIRED",
 					message: "Silakan daftar atau masuk untuk melanjutkan penggunaan TWIN AI.",
