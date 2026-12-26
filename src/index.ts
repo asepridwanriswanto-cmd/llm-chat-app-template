@@ -124,6 +124,39 @@ function getJakartaUsagePeriod(now = new Date()): { month: string; resetsAt: str
 	return { month, resetsAt: new Date(nextMonthUtc).toISOString() };
 }
 
+function getPlanUsagePeriod(planCode: PlanCode, now = new Date()): {
+	key: string;
+	periodLabel: string;
+	resetLabel: string;
+	resetsAt: string;
+} {
+	const offsetMs = 7 * 60 * 60 * 1000;
+	const jakartaNow = new Date(now.getTime() + offsetMs);
+
+	if (planCode === "free") {
+		const localDate = jakartaNow.toISOString().slice(0, 10);
+		const nextDayUtc = Date.UTC(
+			jakartaNow.getUTCFullYear(),
+			jakartaNow.getUTCMonth(),
+			jakartaNow.getUTCDate() + 1,
+		) - offsetMs;
+		return {
+			key: "daily:" + localDate,
+			periodLabel: "hari ini",
+			resetLabel: "besok pukul 00.00 WIB",
+			resetsAt: new Date(nextDayUtc).toISOString(),
+		};
+	}
+
+	const monthPeriod = getJakartaUsagePeriod(now);
+	return {
+		key: monthPeriod.month,
+		periodLabel: "bulan ini",
+		resetLabel: "tanggal 1 bulan depan",
+		resetsAt: monthPeriod.resetsAt,
+	};
+}
+
 function getDailyNeuronBudget(env: Env): number {
 	const configured = Number(env.TWIN_AI_DAILY_NEURON_BUDGET);
 	if (Number.isFinite(configured) && configured >= 1000) {
@@ -139,7 +172,10 @@ async function getAccountUsage(
 	planCode: PlanCode;
 	planName: string;
 	priceIdr: number;
-	monthlyLimit: number;
+	quotaLimit: number;
+	periodLabel: string;
+	resetLabel: string;
+	periodKey: string;
 	used: number;
 	remaining: number;
 	resetsAt: string;
@@ -162,19 +198,23 @@ async function getAccountUsage(
 		planCode = assigned.planCode as PlanCode;
 	}
 
+	const usagePeriod = getPlanUsagePeriod(planCode, now);
 	const usage = await database.prepare(
 		'SELECT "responseCount" FROM "ai_usage_monthly" WHERE "userId" = ? AND "usageMonth" = ? LIMIT 1',
-	).bind(userId, period.month).first<{ responseCount: number }>();
+	).bind(userId, usagePeriod.key).first<{ responseCount: number }>();
 	const config = PLAN_CATALOG[planCode];
 	const used = Math.max(0, Number(usage?.responseCount) || 0);
 	return {
 		planCode,
 		planName: config.name,
 		priceIdr: config.priceIdr,
-		monthlyLimit: config.monthlyResponses,
+		quotaLimit: config.monthlyResponses,
+		periodLabel: usagePeriod.periodLabel,
+		resetLabel: usagePeriod.resetLabel,
+		periodKey: usagePeriod.key,
 		used,
 		remaining: Math.max(0, config.monthlyResponses - used),
-		resetsAt: period.resetsAt,
+		resetsAt: usagePeriod.resetsAt,
 	};
 }
 
@@ -196,7 +236,7 @@ async function reserveMonthlyResponse(
 			'"updatedAt" = excluded."updatedAt" ' +
 			'WHERE "ai_usage_monthly"."responseCount" < ? ' +
 			'RETURNING "responseCount"',
-	).bind(userId, getJakartaUsagePeriod().month, inputChars, now, usage.monthlyLimit)
+	).bind(userId, usage.periodKey, inputChars, now, usage.quotaLimit)
 		.first<{ responseCount: number }>();
 
 	return { reserved: Boolean(reservation), usage };
@@ -206,15 +246,15 @@ async function releaseMonthlyResponse(
 	database: D1Database,
 	userId: string,
 	inputChars: number,
+	periodKey: string,
 ): Promise<void> {
-	const month = getJakartaUsagePeriod().month;
 	await database.prepare(
 		'UPDATE "ai_usage_monthly" SET ' +
 			'"responseCount" = MAX(0, "responseCount" - 1), ' +
 			'"inputChars" = MAX(0, "inputChars" - ?), ' +
 			'"updatedAt" = ? ' +
 			'WHERE "userId" = ? AND "usageMonth" = ?',
-	).bind(inputChars, new Date().toISOString(), userId, month).run();
+	).bind(inputChars, new Date().toISOString(), userId, periodKey).run();
 }
 
 async function reserveDailyNeuronBudget(
@@ -677,7 +717,7 @@ async function handleChatRequest(
 	env: Env,
 	ctx: ExecutionContext,
 ): Promise<Response> {
-	let monthlyReservation: { userId: string; inputChars: number } | null = null;
+	let monthlyReservation: { userId: string; inputChars: number; periodKey: string } | null = null;
 	let dailyReservation: number | null = null;
 	try {
 		const body = (await request.json()) as {
@@ -763,19 +803,19 @@ async function handleChatRequest(
 			if (!monthly.reserved) {
 				return Response.json({
 					code: "PLAN_LIMIT_REACHED",
-					message: "Kuota paket " + monthly.usage.planName + " Anda untuk bulan ini sudah habis (" +
-						monthly.usage.used + "/" + monthly.usage.monthlyLimit + " jawaban). Kuota akan diperbarui pada awal bulan depan.",
+					message: "Kuota paket " + monthly.usage.planName + " Anda untuk " + monthly.usage.periodLabel + " sudah habis (" +
+						monthly.usage.used + "/" + monthly.usage.quotaLimit + " jawaban). Kuota akan kembali " + monthly.usage.resetLabel + ".",
 					usage: monthly.usage,
 				}, { status: 429, headers: { "Cache-Control": "no-store" } });
 			}
-			monthlyReservation = { userId: session.user.id, inputChars };
+			monthlyReservation = { userId: session.user.id, inputChars, periodKey: monthly.usage.periodKey };
 		}
 
 		const neuronBudget = getDailyNeuronBudget(env);
 		const dailyReserved = await reserveDailyNeuronBudget(env.DB, estimatedNeurons, neuronBudget);
 		if (!dailyReserved) {
 			if (monthlyReservation) {
-				await releaseMonthlyResponse(env.DB, monthlyReservation.userId, monthlyReservation.inputChars);
+				await releaseMonthlyResponse(env.DB, monthlyReservation.userId, monthlyReservation.inputChars, monthlyReservation.periodKey);
 				monthlyReservation = null;
 			}
 			return Response.json({
@@ -836,7 +876,7 @@ async function handleChatRequest(
 			}
 		}
 		if (monthlyReservation !== null) {
-			try { await releaseMonthlyResponse(env.DB, monthlyReservation.userId, monthlyReservation.inputChars); } catch (releaseError) {
+			try { await releaseMonthlyResponse(env.DB, monthlyReservation.userId, monthlyReservation.inputChars, monthlyReservation.periodKey); } catch (releaseError) {
 				console.error("TWIN AI monthly usage release failed:", releaseError);
 			}
 		}
