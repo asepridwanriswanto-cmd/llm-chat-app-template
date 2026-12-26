@@ -1031,6 +1031,7 @@ function inspectSpreadsheetColumn(header, values, rowCount) {
 		if (/tanggal|date|waktu|periode/i.test(name)) {
 			const parsed = Date.parse(String(value));
 			if (!Number.isNaN(parsed)) {
+				dateCount++;
 				dateMin = Math.min(dateMin, parsed);
 				dateMax = Math.max(dateMax, parsed);
 			}
@@ -1154,7 +1155,7 @@ async function extractSpreadsheetText(file) {
 				(dataRows.length > MAX_ANALYSIS_ROWS ? " (hanya " + MAX_ANALYSIS_ROWS.toLocaleString("id-ID") + " baris pertama; bukan seluruh data)" : " (seluruh baris data yang terbaca)"),
 			"Jumlah kolom: " + headers.length,
 			"Baris duplikat persis pada cakupan analisis: " + duplicateRowCount,
-			"Sel berisi rumus: " + formulaCount,
+			"Sel berisi rumus: " + formulaCount + " (hasil rumus dibaca dari nilai tersimpan di file; TWIN AI tidak menghitung ulang rumus Excel)",
 			"Ringkasan kolom:",
 			...columnSummaries.map(function (line) { return "- " + line; }),
 			headers.length > 30 ? "- Hanya 30 kolom pertama yang diringkas." : "",
