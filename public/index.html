@@ -3,25 +3,25 @@
 	<head>
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-		<meta name="theme-color" content="#f5f7fb" />
+		<meta name="theme-color" content="#101d33" />
 		<meta
 			name="description"
-			content="TWIN AI adalah asisten kecerdasan buatan serbaguna untuk membantu belajar, bekerja, menulis, berkarya, dan memecahkan masalah."
+			content="TWIN AI adalah asisten AI bisnis dari Twin Energetic untuk membantu pemilik usaha dan tim memahami dokumen, menganalisis informasi, serta menata pekerjaan operasional."
 		/>
-		<title>TWIN AI — Asisten AI Serbaguna</title>
+		<title>TWIN AI — Asisten AI Bisnis</title>
 		<style>
 			:root {
 				color-scheme: light;
-				--ink: #172033;
-				--muted: #69758b;
-				--line: #e7ebf2;
+				--ink: #142238;
+				--muted: #68778e;
+				--line: #e4eaf2;
 				--surface: #ffffff;
-				--canvas: #f5f7fb;
-				--blue: #315ee8;
-				--blue-dark: #244ac4;
-				--blue-soft: #eef3ff;
-				--assistant: #f3f5f9;
-				--shadow: 0 18px 55px rgba(25, 42, 82, 0.08);
+				--canvas: #f3f6fb;
+				--blue: #526cf5;
+				--blue-dark: #3e54d0;
+				--blue-soft: #eef1ff;
+				--assistant: #f2f5fa;
+				--shadow: 0 18px 55px rgba(15, 32, 59, 0.09);
 			}
 
 			* { box-sizing: border-box; }
@@ -65,8 +65,8 @@
 				place-items: center;
 				border-radius: 14px;
 				color: white;
-				background: linear-gradient(145deg, #4778ff, #283fc1);
-				box-shadow: 0 7px 18px rgba(49, 94, 232, 0.23);
+				background: linear-gradient(145deg, #11213b, #536df5);
+				box-shadow: 0 7px 18px rgba(38, 57, 113, 0.24);
 			}
 			.brand-mark svg { width: 25px; height: 25px; }
 			.brand-copy { display: grid; line-height: 1.15; }
@@ -179,7 +179,7 @@
 				margin: 0 auto 17px;
 				border: 1px solid #e1e8ff;
 				border-radius: 19px;
-				background: linear-gradient(145deg, #f4f7ff, #eaf0ff);
+				background: linear-gradient(145deg, #eef3ff, #e8f7fa);
 				color: var(--blue);
 			}
 			.welcome-icon svg { width: 29px; height: 29px; }
@@ -218,7 +218,7 @@
 			.suggestion-card:hover {
 				transform: translateY(-2px);
 				border-color: #b9c9ff;
-				box-shadow: 0 8px 20px rgba(49, 94, 232, 0.07);
+				box-shadow: 0 8px 20px rgba(44, 77, 140, 0.09);
 			}
 			.suggestion-icon {
 				width: 30px;
@@ -238,6 +238,19 @@
 				color: var(--muted);
 				font-size: 10px;
 				line-height: 1.4;
+			}
+			.capability-note {
+				max-width: 560px;
+				margin: 0 auto 19px;
+				padding: 10px 13px;
+				border: 1px solid #e3eaf4;
+				border-left: 3px solid #58bfc9;
+				border-radius: 10px;
+				background: #f8fafc;
+				color: #68778e;
+				font-size: 11px;
+				line-height: 1.55;
+				text-align: left;
 			}
 			.hidden { display: none !important; }
 
@@ -796,7 +809,7 @@
 				</span>
 				<span class="brand-copy">
 					<strong>TWIN AI</strong>
-					<small>by Twin Energetic</small>
+					<small>AI Business Assistant · by Twin Energetic</small>
 				</span>
 			</a>
 			<div class="topbar-actions">
@@ -805,7 +818,7 @@
 					<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h9"></path></svg>
 					<span>Riwayat</span>
 				</button>
-				<span class="status"><span class="status-dot"></span>AI siap</span>
+				<span class="status"><span class="status-dot"></span>AI bisnis siap</span>
 				<button class="new-chat" id="new-chat-button" type="button">＋ Percakapan baru</button>
 			</div>
 		</header>
@@ -826,11 +839,11 @@
 			<section class="chat-card" aria-label="Percakapan TWIN AI">
 				<div class="chat-heading">
 					<div>
-						<p class="eyebrow">ASISTEN AI SERBAGUNA</p>
-						<h1>Tempat bertanya, belajar, dan berkarya.</h1>
-						<p class="heading-description">Satu ruang untuk mencari ide, memahami hal baru, menyelesaikan pekerjaan, dan banyak lagi.</p>
+						<p class="eyebrow">ASISTEN AI UNTUK BISNIS</p>
+						<h1>Bantu bisnis bekerja lebih cerdas.</h1>
+						<p class="heading-description">Analisis dokumen dan data yang Anda berikan, susun langkah operasional, serta siapkan ide untuk membantu pekerjaan tim.</p>
 					</div>
-					<span class="model-label">Powered by Workers AI</span>
+					<span class="model-label">Business AI · Workers AI</span>
 				</div>
 
 				<div class="chat-window" id="chat-window">
@@ -841,24 +854,25 @@
 								<path d="m19 2 .8 2.2L22 5l-2.2.8L19 8l-.8-2.2L16 5l2.2-.8L19 2Z"></path>
 							</svg>
 						</div>
-						<h2>Ada yang bisa TWIN bantu hari ini?</h2>
-						<p>Ceritakan kebutuhanmu. TWIN AI siap membantu dengan penjelasan, ide, tulisan, analisis, pemrograman, dan berbagai hal lainnya.</p>
+						<h2>Apa yang ingin Anda selesaikan hari ini?</h2>
+						<p>TWIN AI membantu pemilik usaha dan tim memahami informasi, menata pekerjaan, serta menentukan langkah berikutnya dengan lebih terarah.</p>
+						<div class="capability-note" role="note">Saat ini TWIN AI menganalisis pesan dan dokumen yang Anda masukkan. Aplikasi belum terhubung otomatis ke sistem kasir, ERP, rekening, WhatsApp, atau database perusahaan.</div>
 						<div class="suggestion-grid">
-							<button class="suggestion-card" type="button" data-prompt="Jelaskan sebuah topik yang sulit dengan bahasa sederhana dan berikan contoh yang mudah dipahami.">
-								<span class="suggestion-icon">✦</span>
-								<span><strong>Belajar sesuatu</strong><small>Pahami topik rumit dengan cara sederhana</small></span>
+							<button class="suggestion-card" type="button" data-prompt="Saya akan mengunggah laporan penjualan atau keuangan. Tolong analisis berdasarkan data di dokumen: rangkum angka penting, tren yang terlihat, hal yang perlu diperhatikan, dan pertanyaan lanjutan. Jangan membuat angka yang tidak ada.">
+								<span class="suggestion-icon">▤</span>
+								<span><strong>Analisis laporan</strong><small>Pahami angka dan temukan hal penting</small></span>
 							</button>
-							<button class="suggestion-card" type="button" data-prompt="Bantu saya menulis sebuah teks yang jelas, menarik, dan sesuai tujuan saya. Mulailah dengan menanyakan informasi yang benar-benar diperlukan.">
-								<span class="suggestion-icon">✎</span>
-								<span><strong>Menulis dan menyunting</strong><small>Susun ide menjadi tulisan yang baik</small></span>
+							<button class="suggestion-card" type="button" data-prompt="Bantu saya menyusun SOP untuk proses bisnis. Tanyakan jenis usaha, langkah kerja, penanggung jawab, dan standar layanan yang perlu diketahui jika informasi belum cukup. Setelah itu buat draf yang praktis untuk diterapkan.">
+								<span class="suggestion-icon">☷</span>
+								<span><strong>SOP &amp; operasional</strong><small>Rapikan proses kerja dan tanggung jawab</small></span>
 							</button>
-							<button class="suggestion-card" type="button" data-prompt="Bantu saya menyusun rencana untuk mencapai sebuah tujuan. Buat langkah-langkah yang realistis dan mudah diikuti.">
+							<button class="suggestion-card" type="button" data-prompt="Bantu saya mengevaluasi penjualan dan pengalaman pelanggan berdasarkan informasi yang saya berikan. Pisahkan temuan dari dugaan, lalu berikan rekomendasi tindakan yang realistis.">
 								<span class="suggestion-icon">↗</span>
-								<span><strong>Menyusun rencana</strong><small>Ubah tujuan menjadi langkah nyata</small></span>
+								<span><strong>Penjualan &amp; pelanggan</strong><small>Evaluasi dan susun langkah perbaikan</small></span>
 							</button>
-							<button class="suggestion-card" type="button" data-prompt="Saya ingin bantuan pemrograman. Bantu saya memahami masalah, mencari penyebabnya, dan menyusun solusi langkah demi langkah.">
-								<span class="suggestion-icon">&lt;/&gt;</span>
-								<span><strong>Pemrograman</strong><small>Pahami kode dan pecahkan masalah teknis</small></span>
+							<button class="suggestion-card" type="button" data-prompt="Saya pemilik atau pengelola bisnis. Bantu saya menyusun rencana kerja untuk mencapai tujuan bisnis. Mulai dari target, kondisi sekarang, kendala, prioritas, dan langkah 30 hari. Jangan mengasumsikan kondisi yang belum saya berikan.">
+								<span class="suggestion-icon">◎</span>
+								<span><strong>Rencana bisnis</strong><small>Ubah target menjadi prioritas kerja</small></span>
 							</button>
 						</div>
 					</section>
@@ -879,14 +893,14 @@
 							Lampirkan dokumen
 						</button>
 						<input id="file-input" type="file" accept=".pdf,.docx,.xlsx,.xls,.csv,.txt,.md" multiple hidden />
-						<span class="attachment-help">PDF, Word, Excel, CSV, atau TXT · maksimal 8 MB per file</span>
-						<span id="file-status" role="status">File dibaca di browser; teksnya dikirim ke AI saat kamu mengirim pesan.</span>
+						<span class="attachment-help">PDF, Word, Excel, CSV, atau TXT · maksimal 3 file, 8 MB per file</span>
+						<span id="file-status" role="status">Teks dokumen dibaca di browser dan dikirim bersama pesan. Lampirkan hanya data yang memang diperlukan.</span>
 					</div>
 					<div id="attachment-list" class="attachment-list" aria-live="polite"></div>
 					<div class="composer">
 						<textarea
 							id="user-input"
-							placeholder="Tulis pertanyaan atau idemu di sini..."
+							placeholder="Ceritakan kebutuhan bisnis atau unggah dokumen..."
 							rows="1"
 							aria-label="Pesan untuk TWIN AI"
 						></textarea>
@@ -901,7 +915,7 @@
 				</div>
 			</section>
 			<footer class="page-footer">
-				TWIN AI · by Twin Energetic · AI dapat membuat kekeliruan. Periksa kembali informasi penting.
+				TWIN AI · by Twin Energetic · Analisis berdasarkan informasi yang Anda berikan. Periksa kembali hasil sebelum mengambil keputusan.
 			</footer>
 		</main>
 
