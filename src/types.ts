@@ -19,6 +19,16 @@ export interface Env {
 	/** API key used to send transactional email through Resend. */
 	RESEND_API_KEY: string;
 
+	/** Optional Google OAuth credentials. Configure as Worker secrets. */
+	GOOGLE_CLIENT_ID?: string;
+	GOOGLE_CLIENT_SECRET?: string;
+
+	/** Optional Apple web OAuth credentials. Configure as Worker secrets. */
+	APPLE_CLIENT_ID?: string;
+	APPLE_TEAM_ID?: string;
+	APPLE_KEY_ID?: string;
+	APPLE_PRIVATE_KEY?: string;
+
 	/**
 	 * Binding for static assets.
 	 */
