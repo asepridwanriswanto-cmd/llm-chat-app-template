@@ -218,6 +218,47 @@ function openRegistrationGate(message) {
 	setAuthFeedback(message, "info");
 }
 
+function addPlanPurchaseCard(contentElement) {
+	if (!contentElement || !contentElement.parentElement) return;
+	const card = document.createElement("div");
+	card.className = "plan-purchase-card";
+
+	const heading = document.createElement("strong");
+	heading.className = "plan-purchase-heading";
+	heading.textContent = "Ingin kuota lebih banyak?";
+	const description = document.createElement("p");
+	description.className = "plan-purchase-description";
+	description.textContent = "Pilih paket yang sesuai. Tim Twin Energetic akan membantu pemesanan dan memberikan petunjuk pembayaran melalui WhatsApp.";
+	card.append(heading, description);
+
+	const options = document.createElement("div");
+	options.className = "plan-purchase-options";
+	const plans = [
+		{ name: "Starter", price: "Rp25.000", quota: "100 jawaban/bulan" },
+		{ name: "Professional", price: "Rp50.000", quota: "250 jawaban/bulan" },
+		{ name: "Business", price: "Rp125.000", quota: "600 jawaban/bulan" }
+	];
+	plans.forEach(function (plan) {
+		const link = document.createElement("a");
+		link.className = "plan-purchase-option";
+		link.target = "_blank";
+		link.rel = "noopener noreferrer";
+		const message = "Halo Twin Energetic, saya ingin berlangganan TWIN AI paket " +
+			plan.name + " " + plan.price + "/bulan (" + plan.quota + "). Mohon informasi pemesanan dan pembayaran.";
+		link.href = "https://wa.me/6282311312697?text=" + encodeURIComponent(message);
+		const name = document.createElement("strong");
+		name.textContent = plan.name;
+		const price = document.createElement("span");
+		price.textContent = plan.price + "/bulan";
+		const quota = document.createElement("small");
+		quota.textContent = plan.quota;
+		link.append(name, price, quota);
+		options.appendChild(link);
+	});
+	card.appendChild(options);
+	contentElement.parentElement.appendChild(card);
+}
+
 function addPreviewConversionCard(contentElement) {
 	if (!contentElement || !contentElement.parentElement) return;
 	const card = document.createElement("div");
@@ -408,8 +449,9 @@ async function refreshAccountUsage() {
 		if (!response.ok) throw new Error("Kuota akun belum dapat dimuat.");
 		const usage = await response.json();
 		authPlanTitle.textContent = "Paket " + usage.planName;
-		authPlanUsage.textContent = usage.remaining + " dari " + usage.monthlyLimit +
-			" jawaban tersisa bulan ini. Terpakai: " + usage.used + ".";
+		authPlanUsage.textContent = usage.remaining + " dari " + usage.quotaLimit +
+			" jawaban tersisa " + usage.periodLabel + ". Terpakai: " + usage.used +
+			". Kuota kembali " + usage.resetLabel + ".";
 	} catch (error) {
 		authPlanUsage.textContent = "Informasi kuota belum dapat dimuat. Silakan coba lagi.";
 		console.warn("TWIN AI: account usage could not be loaded.", error);
@@ -1465,9 +1507,14 @@ async function sendMessage() {
 				pendingPreviewModule = null;
 				return;
 			}
-			if (errorPayload.code === "PLAN_LIMIT_REACHED" || errorPayload.code === "DAILY_AI_BUDGET_REACHED") {
-				assistantContent.textContent = errorPayload.message || "Kuota penggunaan AI saat ini telah tercapai.";
+			if (errorPayload.code === "PLAN_LIMIT_REACHED") {
+				assistantContent.textContent = errorPayload.message || "Kuota paket Anda sudah habis.";
+				addPlanPurchaseCard(assistantContent);
 				if (currentUser) await refreshAccountUsage();
+				return;
+			}
+			if (errorPayload.code === "DAILY_AI_BUDGET_REACHED") {
+				assistantContent.textContent = errorPayload.message || "Penggunaan AI harian sedang mencapai batas aman. Silakan coba lagi besok.";
 				return;
 			}
 			throw new Error(errorPayload.message || "Permintaan TWIN AI gagal. Silakan coba lagi.");
