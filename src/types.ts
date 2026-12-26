@@ -29,6 +29,9 @@ export interface Env {
 	APPLE_KEY_ID?: string;
 	APPLE_PRIVATE_KEY?: string;
 
+	/** Optional daily estimated Workers AI neuron budget for TWIN AI (default: 8000). */
+	TWIN_AI_DAILY_NEURON_BUDGET?: string;
+
 	/**
 	 * Binding for static assets.
 	 */
