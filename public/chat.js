@@ -56,10 +56,11 @@ const socialAuthNote = document.getElementById("social-auth-note");
 
 const MAX_FILE_SIZE = 8 * 1024 * 1024;
 const MAX_ATTACHMENTS = 3;
-const MAX_EXTRACTED_CHARS = 18000;
+const MAX_EXTRACTED_CHARS = 36000;
 const MAX_PDF_PAGES = 25;
-const MAX_SHEETS = 6;
-const MAX_ROWS_PER_SHEET = 250;
+const MAX_SHEETS = 8;
+const MAX_ROWS_PER_SHEET = 45;
+const MAX_ANALYSIS_ROWS = 20000;
 const HISTORY_STORAGE_KEY = "twin-ai-conversations-v1";
 const MAX_SAVED_CONVERSATIONS = 20;
 const MAX_MESSAGES_PER_CONVERSATION = 24;
@@ -977,30 +978,174 @@ async function extractDocxText(file) {
 	return result.value || "";
 }
 
+function formatDataNumber(value) {
+	return Number(value).toLocaleString("id-ID", { maximumFractionDigits: 2 });
+}
+
+function formatDataDate(value) {
+	return new Intl.DateTimeFormat("id-ID", {
+		day: "2-digit",
+		month: "short",
+		year: "numeric"
+	}).format(value);
+}
+
+function inspectSpreadsheetColumn(header, values, rowCount) {
+	const name = String(header || "").trim() || "Kolom";
+	const excludedMetric = /(^|\\b)(id|kode|code|nomor|no|telepon|phone|hp|rekening|invoice|faktur|sku|zip|kode pos)(\\b|$)/i.test(name);
+	const additiveMetric = /(jumlah|total|nilai|harga|biaya|omzet|pendapatan|penjualan|revenue|amount|saldo|qty|kuantitas|unit|stok|quantity|volume)/i.test(name);
+	let numericCount = 0;
+	let textCount = 0;
+	let dateCount = 0;
+	let booleanCount = 0;
+	let missingCount = 0;
+	let min = Infinity;
+	let max = -Infinity;
+	let sum = 0;
+	let dateMin = Infinity;
+	let dateMax = -Infinity;
+
+	values.forEach(function (value) {
+		if (value === null || value === undefined || value === "") {
+			missingCount++;
+			return;
+		}
+		if (value instanceof Date && !Number.isNaN(value.getTime())) {
+			dateCount++;
+			dateMin = Math.min(dateMin, value.getTime());
+			dateMax = Math.max(dateMax, value.getTime());
+			return;
+		}
+		if (typeof value === "number" && Number.isFinite(value)) {
+			numericCount++;
+			min = Math.min(min, value);
+			max = Math.max(max, value);
+			sum += value;
+			return;
+		}
+		if (typeof value === "boolean") {
+			booleanCount++;
+			return;
+		}
+		textCount++;
+		if (/tanggal|date|waktu|periode/i.test(name)) {
+			const parsed = Date.parse(String(value));
+			if (!Number.isNaN(parsed)) {
+				dateMin = Math.min(dateMin, parsed);
+				dateMax = Math.max(dateMax, parsed);
+			}
+		}
+	});
+
+	const populatedCount = rowCount - missingCount;
+	let inferredType = "Teks/campuran";
+	if (numericCount > 0 && numericCount >= textCount + dateCount + booleanCount) inferredType = "Angka";
+	else if (dateCount > 0 && dateCount >= textCount) inferredType = "Tanggal";
+	else if (booleanCount > 0 && booleanCount >= textCount) inferredType = "Ya/Tidak";
+
+	const parts = [
+		name + " [" + inferredType + "]",
+		"terisi " + populatedCount + "/" + rowCount,
+		"kosong " + missingCount
+	];
+	if (numericCount > 0 && !excludedMetric) {
+		parts.push("min " + formatDataNumber(min));
+		parts.push("maks " + formatDataNumber(max));
+		parts.push("rata-rata " + formatDataNumber(sum / numericCount));
+		if (additiveMetric) parts.push("total " + formatDataNumber(sum));
+	}
+	if (dateMin !== Infinity && dateMax !== -Infinity) {
+		parts.push("rentang " + formatDataDate(new Date(dateMin)) + " – " + formatDataDate(new Date(dateMax)));
+	}
+	return parts.join("; ");
+}
+
 async function extractSpreadsheetText(file) {
 	if (!window.XLSX) {
 		throw new Error("Pustaka Excel belum berhasil dimuat. Periksa koneksi internet lalu muat ulang halaman.");
 	}
-	const arrayBuffer = await file.arrayBuffer();
-	const workbook = window.XLSX.read(arrayBuffer, { type: "array", cellDates: true });
-	const output = [];
+
+	const extension = getFileExtension(file.name);
+	const source = extension === "csv" ? await file.text() : await file.arrayBuffer();
+	const workbook = window.XLSX.read(source, {
+		type: extension === "csv" ? "string" : "array",
+		cellDates: true,
+		raw: true
+	});
+	const output = [
+		"[Ringkasan Analisis Data Spreadsheet]",
+		"Nama file: " + file.name,
+		"Catatan: angka ringkasan dihitung dari data yang berhasil dibaca di browser. Pratinjau tabel hanya menampilkan sebagian baris. Jangan menyimpulkan isi baris yang tidak ditampilkan."
+	];
 	const sheetNames = workbook.SheetNames.slice(0, MAX_SHEETS);
 
 	for (const sheetName of sheetNames) {
 		const sheet = workbook.Sheets[sheetName];
+		if (!sheet || !sheet["!ref"]) continue;
+
+		const allRows = window.XLSX.utils.sheet_to_json(sheet, {
+			header: 1,
+			defval: null,
+			raw: true,
+			blankrows: false
+		});
+		if (!allRows.length) continue;
+
+		const headerIndex = allRows.findIndex(function (row) {
+			return Array.isArray(row) && row.some(function (cell) {
+				return cell !== null && cell !== undefined && String(cell).trim() !== "";
+			});
+		});
+		if (headerIndex < 0) continue;
+
+		const rawHeaders = allRows[headerIndex] || [];
+		const headers = rawHeaders.map(function (value, index) {
+			const text = value === null || value === undefined ? "" : String(value).trim();
+			return text || "Kolom " + (index + 1);
+		});
+		const dataRows = allRows.slice(headerIndex + 1).filter(function (row) {
+			return Array.isArray(row) && row.some(function (cell) {
+				return cell !== null && cell !== undefined && cell !== "";
+			});
+		});
+		const analyzedRows = dataRows.slice(0, MAX_ANALYSIS_ROWS);
+		const analyzedRowCount = analyzedRows.length;
+		const columnSummaries = headers.slice(0, 30).map(function (header, index) {
+			const values = analyzedRows.map(function (row) { return row[index]; });
+			return inspectSpreadsheetColumn(header, values, analyzedRowCount);
+		});
+
+		let formulaCount = 0;
+		Object.keys(sheet).forEach(function (address) {
+			if (address.startsWith("!")) return;
+			const cell = sheet[address];
+			if (cell && typeof cell.f === "string" && cell.f) formulaCount++;
+		});
+
 		const csv = window.XLSX.utils.sheet_to_csv(sheet, { blankrows: false });
-		const rows = csv.split(/\r?\n/);
-		const clippedRows = rows.slice(0, MAX_ROWS_PER_SHEET);
-		output.push("[Lembar: " + sheetName + "]\n" + clippedRows.join("\n"));
-		if (rows.length > MAX_ROWS_PER_SHEET) {
-			output.push("[Lembar dipotong setelah " + MAX_ROWS_PER_SHEET + " baris.]");
-		}
+		const previewRows = csv.split(/\r?\n/).slice(0, MAX_ROWS_PER_SHEET);
+		output.push(
+			"\n[Lembar: " + sheetName + "]",
+			"Baris data ditemukan: " + dataRows.length.toLocaleString("id-ID"),
+			"Baris yang dihitung: " + analyzedRowCount.toLocaleString("id-ID") +
+				(dataRows.length > MAX_ANALYSIS_ROWS ? " (hanya " + MAX_ANALYSIS_ROWS.toLocaleString("id-ID") + " baris pertama; bukan seluruh data)" : " (seluruh baris data yang terbaca)"),
+			"Jumlah kolom: " + headers.length,
+			"Sel berisi rumus: " + formulaCount,
+			"Ringkasan kolom:",
+			...columnSummaries.map(function (line) { return "- " + line; }),
+			headers.length > 30 ? "- Hanya 30 kolom pertama yang diringkas." : "",
+			"Pratinjau tabel (maksimal " + MAX_ROWS_PER_SHEET + " baris):",
+			previewRows.join("\n"),
+			csv.split(/\r?\n/).length > MAX_ROWS_PER_SHEET
+				? "[Pratinjau dipotong. Gunakan angka ringkasan kolom untuk melihat gambaran data; jangan menganggap pratinjau sebagai seluruh dataset.]"
+				: ""
+		);
 	}
 
 	if (workbook.SheetNames.length > MAX_SHEETS) {
-		output.push("[Hanya " + MAX_SHEETS + " lembar pertama yang dibaca.]");
+		output.push("[Hanya " + MAX_SHEETS + " lembar pertama yang diproses. Lembar lain tidak termasuk analisis.]");
 	}
-	return output.join("\n\n");
+	return output.filter(Boolean).join("\n");
 }
 
 async function extractFileText(file) {
@@ -1008,8 +1153,8 @@ async function extractFileText(file) {
 
 	if (extension === "pdf") return extractPdfText(file);
 	if (extension === "docx") return extractDocxText(file);
-	if (extension === "xlsx" || extension === "xls") return extractSpreadsheetText(file);
-	if (extension === "txt" || extension === "csv" || extension === "md") {
+	if (extension === "xlsx" || extension === "xls" || extension === "csv") return extractSpreadsheetText(file);
+	if (extension === "txt" || extension === "md") {
 		return file.text();
 	}
 
@@ -1078,7 +1223,7 @@ async function processSelectedFiles(files) {
 			}, 0);
 			const remainingChars = MAX_EXTRACTED_CHARS - usedChars;
 			if (remainingChars <= 0) {
-				setFileStatus("Batas gabungan teks dokumen adalah 18.000 karakter. Hapus dokumen lain terlebih dahulu.", true);
+				setFileStatus("Batas gabungan teks dokumen adalah 36.000 karakter. Hapus dokumen lain terlebih dahulu.", true);
 				break;
 			}
 
@@ -1091,7 +1236,7 @@ async function processSelectedFiles(files) {
 			renderAttachments();
 
 			if (extractedText.length > clippedText.length) {
-				setFileStatus(file.name + " dibaca sebagian. Batas gabungan teks 18.000 karakter tercapai.", true);
+				setFileStatus(file.name + " dibaca sebagian. Batas gabungan teks 36.000 karakter tercapai.", true);
 			} else {
 				setFileStatus(file.name + " berhasil dibaca. File tetap berada di browser sampai pesan dikirim.", false);
 			}
