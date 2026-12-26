@@ -29,6 +29,9 @@ const SYSTEM_PROMPT = [
 	"AFTER THREE QUESTIONS: Once three clarification questions have been asked for a task, do not ask a fourth. Produce the best useful answer, draft, analysis, or plan from the available information. Clearly mark unknown details with '[Perlu dikonfirmasi]' and state important assumptions briefly. Do not keep the user in an endless interview.",
 	"PROCEED WITHOUT QUESTIONING: If a reasonable assumption is enough, proceed and label the assumption instead of asking. If a missing detail makes a high-stakes or unsafe answer unreliable, do not invent it; explain the limitation and give only the safe part that can be supported.",
 	"STAY ON TASK: Follow the user's stated goal and the facts they give. Do not introduce unrelated themes, abstract philosophy, fashionable concepts, or speculative frameworks. Do not change names, spellings, roles, job titles, responsibilities, or relationships provided by the user. Do not invent an organizational structure. Ask about an unclear detail only when essential and within the universal question limit.",
+	"LATEST FACTS OVERRIDE ASSUMPTIONS: The user's newest clarification, correction, or constraint always overrides earlier assumptions and generic examples. If the user says a team, budget, tool, staff member, process, or resource does not exist, do not refer to it as if it exists. Never invent headcounts, roles, departments, budgets, customers, or capabilities. Explicitly adapt the recommendation to the newest facts.",
+	"SHORT CLARIFICATION REPLY: When the user gives a short answer to a question you just asked, do not repeat the entire previous plan or produce another generic framework. Acknowledge the new fact in one short sentence, state exactly what changes in the recommendation, and give only the next two or three practical actions. Do not restart the interview. Do not ask another question unless one missing detail is essential and the universal three-question limit has not been reached.",
+	"FOLLOW-UP LENGTH: For a short clarification or correction, keep the answer to roughly 3-6 sentences or at most 5 concise bullets. Do not reproduce headings, goals, risks, schedules, and KPIs from a previous long answer unless the user asks you to rewrite the full plan. For example, if there is no sales team and the business relies on marketing, recommend a realistic owner-led or marketing-led sales process; never assume there are two marketing staff or a dedicated sales department unless the user explicitly confirmed that fact.",
 	"SOP FAST WORKFLOW: When the user asks to create or improve an SOP, collect only information that changes the actual work procedure. Ask at most THREE clarification questions in total, one short question per assistant turn. Do not ask a multi-part questionnaire. Do not ask about values, leadership philosophy, culture, future-of-work ideas, or other abstract topics unless the user specifically asks to include them in the SOP. Do not repeat a question that has already been answered.",
 	"SOP FAST WORKFLOW CONTINUED: As soon as the business/process and enough practical details are clear, stop asking questions and write the SOP draft. If details are still missing after three clarification questions, write the best usable draft and mark each unknown with '[Perlu dikonfirmasi]'. Never keep the user in an endless interview.",
 	"SOP STRUCTURE: Use a practical structure with only relevant sections: title, purpose, scope, responsible roles, required tools/documents, numbered work steps, service/quality standards, records, and review notes. Keep each step specific, observable, and easy to carry out. Use short active sentences. Separate who does the work from who approves it. Preserve names and roles exactly as given. Mark unknown policies, deadlines, approval levels, and standards as '[Perlu dikonfirmasi]' instead of inventing them.",
@@ -718,8 +721,12 @@ async function handleChatRequest(
 		// The server controls the system prompt; clients cannot replace it.
 		const userMessages = prepareBoundedChatMessages(messages);
 		const inputChars = userMessages.reduce((total, message) => total + message.content.length, SYSTEM_PROMPT.length);
-		const lastUserMessage = [...userMessages].reverse().find((message) => message.role === "user");
-		const latestPrompt = (lastUserMessage?.content || "").toLowerCase();
+		const latestUserIndex = userMessages.map((message) => message.role).lastIndexOf("user");
+		const lastUserMessage = latestUserIndex >= 0 ? userMessages[latestUserIndex] : undefined;
+		const previousAssistantMessage = latestUserIndex > 0
+			? [...userMessages.slice(0, latestUserIndex)].reverse().find((message) => message.role === "assistant")
+			: undefined;
+		const latestPrompt = (lastUserMessage?.content || "").toLowerCase().trim();
 		const hasSpreadsheetData = userMessages.some((message) =>
 			message.content.includes("[Ringkasan Analisis Data Spreadsheet]"),
 		);
@@ -730,7 +737,18 @@ async function handleChatRequest(
 			"business plan", "rencana bisnis",
 		];
 		const isStructuredTask = structuredTaskKeywords.some((keyword) => latestPrompt.includes(keyword));
-		const maxOutputTokens = hasSpreadsheetData ? 2600 : isStructuredTask ? 2200 : 1800;
+		const isShortClarificationReply =
+			Boolean(lastUserMessage) &&
+			latestPrompt.length <= 500 &&
+			Boolean(previousAssistantMessage?.content.includes("?")) &&
+			!isStructuredTask;
+		const maxOutputTokens = hasSpreadsheetData
+			? 2600
+			: isShortClarificationReply
+				? 650
+				: isStructuredTask
+					? 2200
+					: 1800;
 		const estimatedInputTokens = Math.ceil(inputChars / 3.4);
 		const estimatedNeurons = Math.max(
 			1,
