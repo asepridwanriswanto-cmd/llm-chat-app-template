@@ -1,7 +1,7 @@
 /**
  * TWIN AI
  *
- * A general-purpose AI assistant application by Twin Energetic.
+ * A business-focused AI assistant application by Twin Energetic.
  * Powered by Cloudflare Workers AI and Cloudflare D1.
  *
  * @license MIT
