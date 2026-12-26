@@ -591,6 +591,46 @@
 				cursor: pointer;
 			}
 			.auth-tabs button.active { background: white; color: var(--blue); box-shadow: 0 1px 4px rgba(20, 35, 70, .1); }
+			.social-auth { display: grid; gap: 10px; margin: 2px 0 14px; }
+			.social-provider-button {
+				width: 100%;
+				min-height: 46px;
+				display: inline-flex;
+				align-items: center;
+				justify-content: center;
+				gap: 11px;
+				padding: 10px 14px;
+				border: 1px solid #dfe5ef;
+				border-radius: 11px;
+				background: #fff;
+				color: #172033;
+				font-size: 14px;
+				font-weight: 700;
+				cursor: pointer;
+				transition: border-color .18s, box-shadow .18s, transform .18s, opacity .18s;
+			}
+			.social-provider-button:hover:not(:disabled) {
+				transform: translateY(-1px);
+				border-color: #b9c6dc;
+				box-shadow: 0 7px 18px rgba(18, 35, 66, .08);
+			}
+			.social-provider-button:focus-visible { outline: 3px solid #55d9e8; outline-offset: 3px; }
+			.social-provider-button:disabled { opacity: .55; cursor: not-allowed; }
+			.social-provider-button svg { width: 19px; height: 19px; flex: 0 0 19px; }
+			.social-provider-button.apple { border-color: #101b2e; background: #101b2e; color: #fff; }
+			.social-provider-button.apple:hover:not(:disabled) { border-color: #263b5d; background: #263b5d; }
+			.social-provider-button.apple:disabled { opacity: .55; }
+			.social-auth-note { margin: 0; color: #7a879b; font-size: 12px; line-height: 1.55; text-align: center; }
+			.auth-divider {
+				display: flex;
+				align-items: center;
+				gap: 12px;
+				margin: 0 0 15px;
+				color: #8792a5;
+				font-size: 12px;
+				line-height: 1;
+			}
+			.auth-divider::before, .auth-divider::after { content: ""; height: 1px; flex: 1; background: #e7ebf2; }
 			.auth-form { display: grid; gap: 12px; }
 			.auth-field { display: grid; gap: 6px; }
 			.auth-field label { color: #43516a; font-size: 11px; font-weight: 700; }
@@ -1017,6 +1057,18 @@
 					<button id="auth-login-tab" type="button" class="active">Masuk</button>
 					<button id="auth-signup-tab" type="button">Daftar</button>
 				</div>
+				<div class="social-auth" id="social-auth">
+					<button class="social-provider-button google" id="google-signin-button" type="button" disabled>
+						<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.24 5.48-4.7 7.18l7.55 5.86c4.4-4.06 7.19-10.03 7.19-17.51z"/><path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.87.93 7.52 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.78l-7.55-5.86c-2.1 1.41-4.8 2.25-8.35 2.25-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 43.62 14.62 48 24 48z"/></svg>
+						<span>Lanjutkan dengan Google</span>
+					</button>
+					<button class="social-provider-button apple" id="apple-signin-button" type="button" disabled>
+						<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.37 12.25c.02 2.12 1.86 2.82 1.88 2.83-.02.05-.29 1.01-.97 2-.58.84-1.18 1.67-2.13 1.69-.93.02-1.23-.55-2.3-.55-1.06 0-1.4.53-2.28.57-.91.03-1.6-.9-2.19-1.74-1.2-1.72-2.12-4.86-.89-6.99.61-1.06 1.7-1.73 2.88-1.75.9-.02 1.75.61 2.3.61.54 0 1.56-.75 2.63-.64.45.02 1.72.18 2.54 1.37-.07.05-1.52.89-1.5 2.6ZM14.65 6.91c.48-.58.8-1.38.71-2.18-.69.03-1.52.46-2.02 1.04-.44.51-.83 1.32-.72 2.09.77.06 1.55-.39 2.03-.95Z"/></svg>
+						<span>Lanjutkan dengan Apple</span>
+					</button>
+					<p class="social-auth-note" id="social-auth-note" role="status">Google dan Apple akan aktif setelah konfigurasi keamanan selesai.</p>
+				</div>
+				<div class="auth-divider" id="auth-divider"><span>atau gunakan email</span></div>
 				<form class="auth-form" id="auth-form">
 					<div class="auth-field hidden" id="auth-name-field">
 						<label for="auth-name">Nama</label>
