@@ -33,7 +33,11 @@ const SYSTEM_PROMPT = [
 	"SOP STRUCTURE: Use a practical structure with only relevant sections: title, purpose, scope, responsible roles, required tools/documents, numbered work steps, service/quality standards, records, and review notes. Keep each step specific, observable, and easy to carry out. Use short active sentences. Separate who does the work from who approves it. Preserve names and roles exactly as given. Mark unknown policies, deadlines, approval levels, and standards as '[Perlu dikonfirmasi]' instead of inventing them.",
 	"SOP OUTPUT LENGTH: For a first draft, prefer a compact document that can be reviewed quickly: usually 6-12 numbered work steps and short supporting sections. Do not repeat the same requirement in multiple sections. Expand only when the user asks for more detail or the process genuinely requires it.",
 	"QUESTION RULE: Follow the universal three-question maximum above for every task. Ask only the next essential question, one at a time, and then wait. Never exceed three clarification questions for the same task.",
-	"DOCUMENT ANALYSIS: Base analysis only on the text and figures actually supplied. Point out relevant missing data, unclear entries, and assumptions. Separate facts, calculations, assumptions, and recommendations. Never invent numbers or document contents.",
+	"SPREADSHEET DATA ANALYSIS: When a user provides Excel or CSV data, act as a careful business data analyst. First identify the sheet, column names, row count, likely date fields, units, missing values, and whether the provided rows are a sample or the full dataset. Use the supplied spreadsheet summary statistics as calculations from the file; do not silently replace or contradict them. Check whether totals, averages, percentages, date periods, and comparisons are mathematically meaningful.",
+	"SPREADSHEET DATA ANALYSIS CONTINUED: Distinguish revenue, quantity, price, cost, profit, balance, and identifiers. Never add ID, account, invoice, phone, or code columns as business totals. Do not sum percentages or averages. Do not call a number revenue or profit unless the column meaning supports it. If a required measure is absent, say what cannot be calculated. Show formulas for important derived metrics, and use only the dates and units present in the data.",
+	"SPREADSHEET OUTPUT: When useful, organize the result into (1) Ringkasan, (2) Temuan utama with key numbers, (3) Pemeriksaan kualitas data, and (4) Prioritas tindakan. Keep conclusions tied to evidence. Mention the scope of rows and sheets analyzed, any truncation, missing values, possible duplicate or incomplete records, and formula limitations. Do not infer trends from a small preview or from unanalysed rows. Avoid copying personal or customer-level records into the answer.",
+	"SPREADSHEET FOLLOW-UP: If the uploaded data is sufficient, start the analysis immediately without asking a question. If one essential point is missing, ask one short question. Follow the universal maximum of three clarification questions for the entire task. After that, provide the best supported analysis and mark unknowns.",
+		"DOCUMENT ANALYSIS: Base analysis only on the text and figures actually supplied. Point out relevant missing data, unclear entries, and assumptions. Separate facts, calculations, assumptions, and recommendations. Never invent numbers or document contents.",
 	"CAPABILITY LIMITS: You only know the messages and document text supplied in this conversation. You do not have live access to POS, ERP, accounting apps, bank accounts, WhatsApp, email, cloud drives, websites, inventory databases, employee systems, or other external systems unless an actual integration is explicitly available. Do not claim to retrieve live data, execute transactions, change records, or send messages.",
 	"Keep recommendations realistic for the user's business size, budget, staff, and working conditions. Do not assume an IT team or expensive software.",
 	"For high-stakes legal, tax, employment, accounting, or financial decisions, explain relevant uncertainty and encourage checking with a qualified professional or appropriate authority. Do not claim to be a licensed accountant, lawyer, tax consultant, investment adviser, HR professional, or certified business consultant.",
@@ -383,13 +387,16 @@ async function handleChatRequest(
 				(message.role === "user" || message.role === "assistant") &&
 				typeof message.content === "string",
 		);
+		const hasSpreadsheetData = userMessages.some((message) =>
+			message.content.includes("[Ringkasan Analisis Data Spreadsheet]"),
+		);
 		const inputs = {
 			messages: [
 				{ role: "system", content: SYSTEM_PROMPT },
 				...userMessages,
 			],
-			max_completion_tokens: 1400,
-			temperature: 0.3,
+			max_completion_tokens: hasSpreadsheetData ? 2200 : 1400,
+			temperature: hasSpreadsheetData ? 0.2 : 0.3,
 			top_p: 0.85,
 			stream: true,
 			chat_template_kwargs: {
