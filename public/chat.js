@@ -38,6 +38,8 @@ const authFeedback = document.getElementById("auth-feedback");
 const authCurrent = document.getElementById("auth-current");
 const authCurrentName = document.getElementById("auth-current-name");
 const authCurrentEmail = document.getElementById("auth-current-email");
+const authPlanTitle = document.getElementById("auth-plan-title");
+const authPlanUsage = document.getElementById("auth-plan-usage");
 const authLogout = document.getElementById("auth-logout");
 const authTitle = document.getElementById("auth-title");
 const authSubtitle = document.getElementById("auth-subtitle");
@@ -390,6 +392,30 @@ async function signInWithSocial(provider) {
 	}
 }
 
+async function refreshAccountUsage() {
+	if (!currentUser) {
+		authPlanTitle.textContent = "Paket Gratis";
+		authPlanUsage.textContent = "Masuk untuk melihat kuota penggunaan Anda.";
+		return;
+	}
+
+	try {
+		const response = await fetch("/api/account/usage", {
+			method: "GET",
+			credentials: "same-origin",
+			headers: { "Accept": "application/json" }
+		});
+		if (!response.ok) throw new Error("Kuota akun belum dapat dimuat.");
+		const usage = await response.json();
+		authPlanTitle.textContent = "Paket " + usage.planName;
+		authPlanUsage.textContent = usage.remaining + " dari " + usage.monthlyLimit +
+			" jawaban tersisa bulan ini. Terpakai: " + usage.used + ".";
+	} catch (error) {
+		authPlanUsage.textContent = "Informasi kuota belum dapat dimuat. Silakan coba lagi.";
+		console.warn("TWIN AI: account usage could not be loaded.", error);
+	}
+}
+
 async function refreshAuthState() {
 	try {
 		const response = await fetch("/api/auth/get-session", {
@@ -402,12 +428,15 @@ async function refreshAuthState() {
 		currentUser = result && result.user ? result.user : null;
 		authStateLoaded = true;
 		updateAuthDialog();
+		await refreshAccountUsage();
 		return currentUser;
 	} catch (error) {
 		console.warn("TWIN AI: status akun belum dapat diperiksa.", error);
 		currentUser = null;
 		authStateLoaded = true;
 		updateAuthDialog();
+		authPlanTitle.textContent = "Paket Gratis";
+		authPlanUsage.textContent = "Masuk untuk melihat kuota penggunaan Anda.";
 		return null;
 	}
 }
@@ -556,7 +585,10 @@ async function signOutCurrentUser() {
 			throw new Error(result.message || "Gagal keluar dari akun.");
 		}
 		currentUser = null;
+		authStateLoaded = true;
 		updateAuthDialog();
+		authPlanTitle.textContent = "Paket Gratis";
+		authPlanUsage.textContent = "Masuk untuk melihat kuota penggunaan Anda.";
 		authDialog.close();
 	} catch (error) {
 		setAuthFeedback(error.message || "Gagal keluar dari akun.", "error");
@@ -1433,6 +1465,11 @@ async function sendMessage() {
 				pendingPreviewModule = null;
 				return;
 			}
+			if (errorPayload.code === "PLAN_LIMIT_REACHED" || errorPayload.code === "DAILY_AI_BUDGET_REACHED") {
+				assistantContent.textContent = errorPayload.message || "Kuota penggunaan AI saat ini telah tercapai.";
+				if (currentUser) await refreshAccountUsage();
+				return;
+			}
 			throw new Error(errorPayload.message || "Permintaan TWIN AI gagal. Silakan coba lagi.");
 		}
 		if (!response.body) throw new Error("Response body is unavailable.");
@@ -1497,6 +1534,7 @@ async function sendMessage() {
 				markGuestPreviewUsed();
 				addPreviewConversionCard(assistantContent);
 			}
+			if (currentUser) await refreshAccountUsage();
 		} else {
 			assistantContent.textContent = "Maaf, belum ada jawaban yang diterima. Silakan coba kirim ulang pertanyaanmu.";
 		}
