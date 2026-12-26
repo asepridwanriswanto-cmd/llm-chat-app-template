@@ -48,6 +48,11 @@ const authConfirmField = document.getElementById("auth-confirm-field");
 const authConfirmPassword = document.getElementById("auth-confirm-password");
 const authForgotLink = document.getElementById("auth-forgot-link");
 const authBackLogin = document.getElementById("auth-back-login");
+const socialAuth = document.getElementById("social-auth");
+const socialDivider = document.getElementById("auth-divider");
+const googleSignInButton = document.getElementById("google-signin-button");
+const appleSignInButton = document.getElementById("apple-signin-button");
+const socialAuthNote = document.getElementById("social-auth-note");
 
 const MAX_FILE_SIZE = 8 * 1024 * 1024;
 const MAX_ATTACHMENTS = 3;
@@ -70,6 +75,7 @@ let currentUser = null;
 let authMode = "login";
 let authBusy = false;
 let pendingResetToken = null;
+let socialProviderStatus = { google: false, apple: false };
 
 userInput.addEventListener("input", function () {
 	this.style.height = "auto";
@@ -113,6 +119,9 @@ authForgotLink.addEventListener("click", function () {
 });
 authBackLogin.addEventListener("click", function () { setAuthMode("login"); });
 authForm.addEventListener("submit", submitAuthForm);
+googleSignInButton.addEventListener("click", function () { signInWithSocial("google"); });
+appleSignInButton.addEventListener("click", function () { signInWithSocial("apple"); });
+loadSocialProviderStatus();
 authLogout.addEventListener("click", signOutCurrentUser);
 authDialog.addEventListener("click", function (event) {
 	if (event.target === authDialog) authDialog.close();
@@ -128,6 +137,11 @@ if (pendingResetToken) {
 	updateAuthDialog();
 	authDialog.showModal();
 	setAuthFeedback("Tautan pemulihan tidak valid atau sudah kedaluwarsa. Minta tautan baru.", "error");
+} else if (resetQuery.get("authError") === "oauth") {
+	setAuthMode("login");
+	updateAuthDialog();
+	authDialog.showModal();
+	setAuthFeedback("Login Google atau Apple gagal. Pastikan akun dan pengaturan OAuth sudah benar, lalu coba lagi.", "error");
 } else {
 	refreshAuthState();
 }
@@ -160,8 +174,11 @@ function setAuthMode(mode) {
 	const isSignup = authMode === "signup";
 	const isForgot = authMode === "forgot";
 	const isReset = authMode === "reset";
+	const showSocial = !isForgot && !isReset;
 
 	authTabs.classList.toggle("hidden", isForgot || isReset);
+	socialAuth.classList.toggle("hidden", !showSocial);
+	socialDivider.classList.toggle("hidden", !showSocial);
 	authLoginTab.classList.toggle("active", authMode === "login");
 	authSignupTab.classList.toggle("active", isSignup);
 	authNameField.classList.toggle("hidden", !isSignup);
@@ -208,12 +225,90 @@ function updateAuthDialog() {
 	authTabs.classList.toggle("hidden", signedIn);
 	authForm.classList.toggle("hidden", signedIn);
 	authCurrent.classList.toggle("hidden", !signedIn);
+	socialAuth.classList.toggle("hidden", signedIn || authMode === "forgot" || authMode === "reset");
+	socialDivider.classList.toggle("hidden", signedIn || authMode === "forgot" || authMode === "reset");
 
 	if (signedIn) {
 		authCurrentName.textContent = currentUser.name || "Pengguna TWIN AI";
 		authCurrentEmail.textContent = currentUser.email || "";
 	} else {
 		setAuthMode(authMode);
+	}
+}
+
+async function loadSocialProviderStatus() {
+	try {
+		const response = await fetch("/api/auth/social-status", {
+			method: "GET",
+			credentials: "same-origin",
+			headers: { "Accept": "application/json" }
+		});
+		if (!response.ok) throw new Error("Tidak dapat memeriksa penyedia login.");
+		const result = await response.json();
+		socialProviderStatus = {
+			google: result.google === true,
+			apple: result.apple === true
+		};
+		googleSignInButton.disabled = !socialProviderStatus.google;
+		appleSignInButton.disabled = !socialProviderStatus.apple;
+
+		if (socialProviderStatus.google && socialProviderStatus.apple) {
+			socialAuthNote.textContent = "Login Google dan Apple sudah siap digunakan.";
+		} else if (socialProviderStatus.google) {
+			socialAuthNote.textContent = "Google siap digunakan. Apple menunggu konfigurasi Apple Developer.";
+		} else if (socialProviderStatus.apple) {
+			socialAuthNote.textContent = "Apple siap digunakan. Google menunggu konfigurasi OAuth.";
+		} else {
+			socialAuthNote.textContent = "Tombol akan aktif setelah Client ID dan Secret penyedia ditambahkan di Cloudflare.";
+		}
+	} catch (error) {
+		socialProviderStatus = { google: false, apple: false };
+		googleSignInButton.disabled = true;
+		appleSignInButton.disabled = true;
+		socialAuthNote.textContent = "Status login sosial belum dapat diperiksa. Login email tetap tersedia.";
+		console.warn("TWIN AI: status social login belum dapat diperiksa.", error);
+	}
+}
+
+async function signInWithSocial(provider) {
+	if (authBusy) return;
+	const providerLabel = provider === "google" ? "Google" : "Apple";
+	if (!socialProviderStatus[provider]) {
+		setAuthFeedback("Login " + providerLabel + " belum dikonfigurasi. Gunakan login email untuk sementara.", "error");
+		return;
+	}
+
+	authBusy = true;
+	googleSignInButton.disabled = true;
+	appleSignInButton.disabled = true;
+	setAuthFeedback("Menghubungkan ke " + providerLabel + "...", "");
+	try {
+		const response = await fetch("/api/auth/sign-in/social", {
+			method: "POST",
+			credentials: "same-origin",
+			headers: { "Content-Type": "application/json", "Accept": "application/json" },
+			body: JSON.stringify({
+				provider: provider,
+				callbackURL: window.location.origin + "/",
+				errorCallbackURL: window.location.origin + "/?authError=oauth",
+				disableRedirect: true
+			})
+		});
+		const result = await response.json().catch(function () { return {}; });
+		if (!response.ok) {
+			throw new Error(result.message || result.error || "Login " + providerLabel + " gagal dimulai.");
+		}
+		if (typeof result.url !== "string" || !result.url) {
+			throw new Error("Alamat autentikasi " + providerLabel + " tidak diterima. Periksa konfigurasi OAuth.");
+		}
+		window.location.assign(result.url);
+	} catch (error) {
+		console.error("TWIN AI social sign-in failed:", error);
+		setAuthFeedback(error.message || "Login sosial belum dapat digunakan.", "error");
+	} finally {
+		authBusy = false;
+		googleSignInButton.disabled = !socialProviderStatus.google;
+		appleSignInButton.disabled = !socialProviderStatus.apple;
 	}
 }
 
