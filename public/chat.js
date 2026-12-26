@@ -992,7 +992,7 @@ function formatDataDate(value) {
 
 function inspectSpreadsheetColumn(header, values, rowCount) {
 	const name = String(header || "").trim() || "Kolom";
-	const excludedMetric = /(^|\\b)(id|kode|code|nomor|no|telepon|phone|hp|rekening|invoice|faktur|sku|zip|kode pos)(\\b|$)/i.test(name);
+	const excludedMetric = /(^|\b)(id|kode|code|nomor|no|telepon|phone|hp|rekening|invoice|faktur|sku|zip|kode pos)(\b|$)/i.test(name);
 	const additiveMetric = /(jumlah|total|nilai|harga|biaya|omzet|pendapatan|penjualan|revenue|amount|saldo|qty|kuantitas|unit|stok|quantity|volume)/i.test(name);
 	let numericCount = 0;
 	let textCount = 0;
@@ -1075,7 +1075,7 @@ async function extractSpreadsheetText(file) {
 	const output = [
 		"[Ringkasan Analisis Data Spreadsheet]",
 		"Nama file: " + file.name,
-		"Catatan: angka ringkasan dihitung dari data yang berhasil dibaca di browser. Pratinjau tabel hanya menampilkan sebagian baris. Jangan menyimpulkan isi baris yang tidak ditampilkan."
+		"Catatan: angka ringkasan dihitung dari data yang berhasil dibaca di browser. Pratinjau tabel hanya menampilkan sebagian baris. Baris duplikat dihitung berdasarkan kecocokan seluruh nilai sel. Jangan menyimpulkan isi baris yang tidak ditampilkan."
 	];
 	const sheetNames = workbook.SheetNames.slice(0, MAX_SHEETS);
 
@@ -1091,25 +1091,48 @@ async function extractSpreadsheetText(file) {
 		});
 		if (!allRows.length) continue;
 
-		const headerIndex = allRows.findIndex(function (row) {
+		const firstRows = allRows.slice(0, 30);
+		const populatedCounts = firstRows.map(function (row) {
+			return Array.isArray(row) ? row.filter(function (cell) {
+				return cell !== null && cell !== undefined && String(cell).trim() !== "";
+			}).length : 0;
+		});
+		const maxPopulated = Math.max(0, ...populatedCounts);
+		const headerIndex = firstRows.findIndex(function (row) {
+			if (!Array.isArray(row)) return false;
+			const values = row.filter(function (cell) {
+				return cell !== null && cell !== undefined && String(cell).trim() !== "";
+			});
+			const textValues = values.filter(function (cell) { return typeof cell === "string"; });
+			return values.length >= Math.max(2, Math.ceil(maxPopulated * 0.7)) && textValues.length >= 2;
+		});
+		const fallbackHeaderIndex = allRows.findIndex(function (row) {
 			return Array.isArray(row) && row.some(function (cell) {
 				return cell !== null && cell !== undefined && String(cell).trim() !== "";
 			});
 		});
-		if (headerIndex < 0) continue;
+		const actualHeaderIndex = headerIndex >= 0 ? headerIndex : fallbackHeaderIndex;
+		if (actualHeaderIndex < 0) continue;
 
-		const rawHeaders = allRows[headerIndex] || [];
+		const rawHeaders = allRows[actualHeaderIndex] || [];
 		const headers = rawHeaders.map(function (value, index) {
 			const text = value === null || value === undefined ? "" : String(value).trim();
 			return text || "Kolom " + (index + 1);
 		});
-		const dataRows = allRows.slice(headerIndex + 1).filter(function (row) {
+		const dataRows = allRows.slice(actualHeaderIndex + 1).filter(function (row) {
 			return Array.isArray(row) && row.some(function (cell) {
 				return cell !== null && cell !== undefined && cell !== "";
 			});
 		});
 		const analyzedRows = dataRows.slice(0, MAX_ANALYSIS_ROWS);
 		const analyzedRowCount = analyzedRows.length;
+		const seenRows = new Set();
+		let duplicateRowCount = 0;
+		analyzedRows.forEach(function (row) {
+			const signature = JSON.stringify(row);
+			if (seenRows.has(signature)) duplicateRowCount++;
+			else seenRows.add(signature);
+		});
 		const columnSummaries = headers.slice(0, 30).map(function (header, index) {
 			const values = analyzedRows.map(function (row) { return row[index]; });
 			return inspectSpreadsheetColumn(header, values, analyzedRowCount);
@@ -1130,6 +1153,7 @@ async function extractSpreadsheetText(file) {
 			"Baris yang dihitung: " + analyzedRowCount.toLocaleString("id-ID") +
 				(dataRows.length > MAX_ANALYSIS_ROWS ? " (hanya " + MAX_ANALYSIS_ROWS.toLocaleString("id-ID") + " baris pertama; bukan seluruh data)" : " (seluruh baris data yang terbaca)"),
 			"Jumlah kolom: " + headers.length,
+			"Baris duplikat persis pada cakupan analisis: " + duplicateRowCount,
 			"Sel berisi rumus: " + formulaCount,
 			"Ringkasan kolom:",
 			...columnSummaries.map(function (line) { return "- " + line; }),
