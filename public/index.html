@@ -299,6 +299,34 @@
 			.module-card small { font-size: 11px; line-height: 1.5; }
 			.module-card .suggestion-icon { flex: 0 0 31px; }
 			.module-group-summary:hover { background: #fbfcff; }
+			.preview-convert-card {
+				display: flex;
+				flex-wrap: wrap;
+				align-items: center;
+				justify-content: space-between;
+				gap: 12px;
+				margin-top: 14px;
+				padding: 14px 16px;
+				border: 1px solid #d9e2ff;
+				border-radius: 13px;
+				background: linear-gradient(120deg, #f4f6ff, #eefbfc);
+				color: #142238;
+			}
+			.preview-convert-copy { flex: 1 1 220px; }
+			.preview-convert-copy strong { display: block; font-size: 13px; }
+			.preview-convert-copy small { display: block; margin-top: 3px; color: #66738a; font-size: 12px; line-height: 1.5; }
+			.preview-convert-button {
+				min-height: 38px;
+				padding: 8px 14px;
+				border: 0;
+				border-radius: 9px;
+				background: linear-gradient(110deg, #536dfe, #9274ff);
+				color: #fff;
+				font-size: 12px;
+				font-weight: 700;
+				cursor: pointer;
+			}
+			.preview-convert-button:hover { filter: brightness(1.04); }
 			.module-group-summary:focus-visible { outline: 3px solid #55d9e8; outline-offset: -3px; }
 			@media (max-width: 760px) {
 				.module-group-summary { min-height: 64px; padding: 11px 12px; gap: 9px; }
@@ -1020,13 +1048,13 @@
    <span class="module-count">3 modul</span>
    <span class="module-chevron" aria-hidden="true"></span>
   </summary>
-  <div class="module-item-grid"><button class="suggestion-card module-card" type="button" data-prompt="Saya ingin menganalisis data bisnis atau laporan perusahaan. Jika saya melampirkan Excel atau CSV, langsung periksa struktur data, ringkasan angka, kekosongan data, rentang tanggal, dan temuan penting. Buat kesimpulan berdasarkan angka yang benar-benar tersedia, tunjukkan rumus untuk perhitungan utama, dan berikan prioritas tindakan. Jangan mengarang angka. Jika file belum dilampirkan, minta saya mengunggahnya.">
+  <div class="module-item-grid"><button class="suggestion-card module-card" type="button" data-preview-module="analysis" data-prompt="Saya ingin menganalisis data bisnis atau laporan perusahaan. Jika saya melampirkan Excel atau CSV, langsung periksa struktur data, ringkasan angka, kekosongan data, rentang tanggal, dan temuan penting. Buat kesimpulan berdasarkan angka yang benar-benar tersedia, tunjukkan rumus untuk perhitungan utama, dan berikan prioritas tindakan. Jangan mengarang angka. Jika file belum dilampirkan, minta saya mengunggahnya.">
    <span class="suggestion-icon" aria-hidden="true">▤</span>
    <span><strong>Analisis Data & Laporan</strong><small>Baca angka dan temukan hal penting</small></span>
-  </button><button class="suggestion-card module-card" type="button" data-prompt="Bantu saya menyusun atau mengevaluasi strategi bisnis dan manajemen. Buat tujuan, prioritas, pilihan strategi, risiko, ukuran keberhasilan, dan rencana tindak lanjut. Gunakan kondisi yang saya berikan; jangan mengarang fakta. Ajukan maksimal tiga pertanyaan klarifikasi jika benar-benar diperlukan, satu per satu, lalu berikan rekomendasi yang bisa dijalankan.">
+  </button><button class="suggestion-card module-card" type="button" data-preview-module="strategy" data-prompt="Bantu saya menyusun atau mengevaluasi strategi bisnis dan manajemen. Buat tujuan, prioritas, pilihan strategi, risiko, ukuran keberhasilan, dan rencana tindak lanjut. Gunakan kondisi yang saya berikan; jangan mengarang fakta. Ajukan maksimal tiga pertanyaan klarifikasi jika benar-benar diperlukan, satu per satu, lalu berikan rekomendasi yang bisa dijalankan.">
    <span class="suggestion-icon" aria-hidden="true">◎</span>
    <span><strong>Strategi & Manajemen</strong><small>Susun prioritas dan rencana perusahaan</small></span>
-  </button><button class="suggestion-card module-card" type="button" data-prompt="Bantu saya meninjau anggaran, arus kas, biaya, dan pengendalian keuangan berdasarkan data yang saya berikan. Tunjukkan perhitungan dengan jelas, tandai selisih atau risiko, dan bedakan data aktual dari perkiraan. Jangan mengarang angka atau menggantikan pemeriksaan akuntan. Jika informasi kurang, tanyakan hal paling penting saja.">
+  </button><button class="suggestion-card module-card" type="button" data-preview-module="finance" data-prompt="Bantu saya meninjau anggaran, arus kas, biaya, dan pengendalian keuangan berdasarkan data yang saya berikan. Tunjukkan perhitungan dengan jelas, tandai selisih atau risiko, dan bedakan data aktual dari perkiraan. Jangan mengarang angka atau menggantikan pemeriksaan akuntan. Jika informasi kurang, tanyakan hal paling penting saja.">
    <span class="suggestion-icon" aria-hidden="true">Rp</span>
    <span><strong>Keuangan & Pengendalian</strong><small>Anggaran, arus kas, biaya, dan kontrol</small></span>
   </button></div></details><details class="module-group">
@@ -1036,13 +1064,13 @@
    <span class="module-count">3 modul</span>
    <span class="module-chevron" aria-hidden="true"></span>
   </summary>
-  <div class="module-item-grid"><button class="suggestion-card module-card" type="button" data-prompt="Bantu saya mengevaluasi atau memperbaiki operasional dan rantai pasok, termasuk pengadaan, persediaan, pemasok, distribusi, kualitas, dan pemeliharaan. Petakan proses, titik hambatan, risiko, serta usulan perbaikan. Berikan langkah praktis sesuai skala organisasi. Jangan menganggap Anda memiliki akses langsung ke sistem stok atau ERP.">
+  <div class="module-item-grid"><button class="suggestion-card module-card" type="button" data-preview-module="operations" data-prompt="Bantu saya mengevaluasi atau memperbaiki operasional dan rantai pasok, termasuk pengadaan, persediaan, pemasok, distribusi, kualitas, dan pemeliharaan. Petakan proses, titik hambatan, risiko, serta usulan perbaikan. Berikan langkah praktis sesuai skala organisasi. Jangan menganggap Anda memiliki akses langsung ke sistem stok atau ERP.">
    <span class="suggestion-icon" aria-hidden="true">⇄</span>
    <span><strong>Operasional & Rantai Pasok</strong><small>Pengadaan, stok, pemasok, dan distribusi</small></span>
-  </button><button class="suggestion-card module-card" type="button" data-prompt="Bantu saya menyusun atau meninjau rencana proyek. Buat tujuan, ruang lingkup, hasil kerja, tahapan, penanggung jawab, jadwal, kebutuhan sumber daya, risiko, dan cara memantau progres. Jangan membuat tanggal atau komitmen yang belum saya berikan; tandai yang belum pasti. Tanyakan hanya detail yang benar-benar diperlukan.">
+  </button><button class="suggestion-card module-card" type="button" data-preview-module="projects" data-prompt="Bantu saya menyusun atau meninjau rencana proyek. Buat tujuan, ruang lingkup, hasil kerja, tahapan, penanggung jawab, jadwal, kebutuhan sumber daya, risiko, dan cara memantau progres. Jangan membuat tanggal atau komitmen yang belum saya berikan; tandai yang belum pasti. Tanyakan hanya detail yang benar-benar diperlukan.">
    <span class="suggestion-icon" aria-hidden="true">▦</span>
    <span><strong>Manajemen Proyek</strong><small>Rencana kerja, jadwal, tugas, dan risiko</small></span>
-  </button><button class="suggestion-card module-card" type="button" data-prompt="Bantu saya membuat atau memperbaiki SOP, kebijakan internal, instruksi kerja, surat, atau notulen rapat. Gunakan bahasa yang jelas dan siap ditinjau. Untuk SOP, susun tujuan, ruang lingkup, peran, alat/dokumen, langkah kerja, standar, dan catatan. Maksimal tiga pertanyaan penting, satu per satu; jika belum lengkap, tandai [Perlu dikonfirmasi] dan tetap buat draf.">
+  </button><button class="suggestion-card module-card" type="button" data-preview-module="sop" data-prompt="Bantu saya membuat atau memperbaiki SOP, kebijakan internal, instruksi kerja, surat, atau notulen rapat. Gunakan bahasa yang jelas dan siap ditinjau. Untuk SOP, susun tujuan, ruang lingkup, peran, alat/dokumen, langkah kerja, standar, dan catatan. Maksimal tiga pertanyaan penting, satu per satu; jika belum lengkap, tandai [Perlu dikonfirmasi] dan tetap buat draf.">
    <span class="suggestion-icon" aria-hidden="true">☷</span>
    <span><strong>SOP, Kebijakan & Administrasi</strong><small>Dokumen kerja dan aturan internal</small></span>
   </button></div></details><details class="module-group">
@@ -1052,13 +1080,13 @@
    <span class="module-count">3 modul</span>
    <span class="module-chevron" aria-hidden="true"></span>
   </summary>
-  <div class="module-item-grid"><button class="suggestion-card module-card" type="button" data-prompt="Bantu saya menyusun kebutuhan SDM dan organisasi, seperti uraian jabatan, pembagian tanggung jawab, kriteria rekrutmen, orientasi, pelatihan, dan evaluasi kinerja. Buat hasil yang terstruktur dan adil. Jangan mengarang struktur atau kebijakan perusahaan. Untuk hal yang menyangkut hukum ketenagakerjaan, tandai bagian yang perlu diperiksa sesuai aturan yang berlaku.">
+  <div class="module-item-grid"><button class="suggestion-card module-card" type="button" data-preview-module="hr" data-prompt="Bantu saya menyusun kebutuhan SDM dan organisasi, seperti uraian jabatan, pembagian tanggung jawab, kriteria rekrutmen, orientasi, pelatihan, dan evaluasi kinerja. Buat hasil yang terstruktur dan adil. Jangan mengarang struktur atau kebijakan perusahaan. Untuk hal yang menyangkut hukum ketenagakerjaan, tandai bagian yang perlu diperiksa sesuai aturan yang berlaku.">
    <span class="suggestion-icon" aria-hidden="true">♙</span>
    <span><strong>SDM & Organisasi</strong><small>Jabatan, rekrutmen, kinerja, dan pelatihan</small></span>
-  </button><button class="suggestion-card module-card" type="button" data-prompt="Bantu saya menganalisis proses penjualan dan pengalaman pelanggan dari informasi yang saya berikan. Temukan pola, hambatan, peluang, masalah layanan, dan tindakan perbaikan. Bila tersedia, gunakan data per periode atau per segmen. Jangan mengarang hasil penjualan atau perilaku pelanggan; pisahkan temuan dari dugaan.">
+  </button><button class="suggestion-card module-card" type="button" data-preview-module="sales" data-prompt="Bantu saya menganalisis proses penjualan dan pengalaman pelanggan dari informasi yang saya berikan. Temukan pola, hambatan, peluang, masalah layanan, dan tindakan perbaikan. Bila tersedia, gunakan data per periode atau per segmen. Jangan mengarang hasil penjualan atau perilaku pelanggan; pisahkan temuan dari dugaan.">
    <span class="suggestion-icon" aria-hidden="true">↗</span>
    <span><strong>Penjualan & Pelanggan</strong><small>Kinerja penjualan dan pengalaman pelanggan</small></span>
-  </button><button class="suggestion-card module-card" type="button" data-prompt="Bantu saya merancang pemasaran dan komunikasi bisnis. Susun target audiens, nilai produk, pesan utama, kanal, ide kampanye, kalender konten, dan ukuran keberhasilan. Sesuaikan dengan anggaran dan sumber daya. Jangan mengarang hasil riset atau tren pasar; jelaskan jika suatu ide masih berupa hipotesis.">
+  </button><button class="suggestion-card module-card" type="button" data-preview-module="marketing" data-prompt="Bantu saya merancang pemasaran dan komunikasi bisnis. Susun target audiens, nilai produk, pesan utama, kanal, ide kampanye, kalender konten, dan ukuran keberhasilan. Sesuaikan dengan anggaran dan sumber daya. Jangan mengarang hasil riset atau tren pasar; jelaskan jika suatu ide masih berupa hipotesis.">
    <span class="suggestion-icon" aria-hidden="true">✦</span>
    <span><strong>Pemasaran & Komunikasi</strong><small>Riset pasar, kampanye, dan konten</small></span>
   </button></div></details><details class="module-group">
@@ -1068,13 +1096,13 @@
    <span class="module-count">3 modul</span>
    <span class="module-chevron" aria-hidden="true"></span>
   </summary>
-  <div class="module-item-grid"><button class="suggestion-card module-card" type="button" data-prompt="Bantu saya mengidentifikasi dan mengelola risiko serta menyiapkan pemeriksaan internal. Buat daftar risiko, dampak, kemungkinan, kontrol yang ada, tindakan mitigasi, penanggung jawab, dan bukti yang perlu disiapkan. Jangan menyatakan perusahaan sudah patuh atau lulus audit tanpa bukti. Tandai kebutuhan tinjauan ahli atau aturan resmi.">
+  <div class="module-item-grid"><button class="suggestion-card module-card" type="button" data-preview-module="risk" data-prompt="Bantu saya mengidentifikasi dan mengelola risiko serta menyiapkan pemeriksaan internal. Buat daftar risiko, dampak, kemungkinan, kontrol yang ada, tindakan mitigasi, penanggung jawab, dan bukti yang perlu disiapkan. Jangan menyatakan perusahaan sudah patuh atau lulus audit tanpa bukti. Tandai kebutuhan tinjauan ahli atau aturan resmi.">
    <span class="suggestion-icon" aria-hidden="true">⬡</span>
    <span><strong>Risiko, Audit & Kepatuhan</strong><small>Peta risiko, kontrol, dan persiapan audit</small></span>
-  </button><button class="suggestion-card module-card" type="button" data-prompt="Bantu saya menganalisis kebutuhan teknologi dan transformasi digital. Petakan proses saat ini, masalah, kebutuhan pengguna, fitur sistem, integrasi yang diinginkan, keamanan, prioritas, dan tahapan implementasi. Bedakan rekomendasi desain dari fitur yang benar-benar sudah tersedia. Jangan menganggap aplikasi terhubung ke sistem lain tanpa bukti.">
+  </button><button class="suggestion-card module-card" type="button" data-preview-module="it" data-prompt="Bantu saya menganalisis kebutuhan teknologi dan transformasi digital. Petakan proses saat ini, masalah, kebutuhan pengguna, fitur sistem, integrasi yang diinginkan, keamanan, prioritas, dan tahapan implementasi. Bedakan rekomendasi desain dari fitur yang benar-benar sudah tersedia. Jangan menganggap aplikasi terhubung ke sistem lain tanpa bukti.">
    <span class="suggestion-icon" aria-hidden="true">⌘</span>
    <span><strong>IT & Transformasi Digital</strong><small>Kebutuhan sistem dan peta jalan teknologi</small></span>
-  </button><button class="suggestion-card module-card" type="button" data-prompt="Bantu saya memahami dokumen perusahaan yang saya lampirkan atau kutip. Buat ringkasan, temukan kebijakan atau ketentuan penting, bandingkan beberapa dokumen, susun daftar keputusan dan tindak lanjut, serta tunjukkan bagian yang saling bertentangan. Sertakan nama dokumen atau bagian sumber bila tersedia. Jangan mengaku dapat mencari dokumen yang belum saya berikan.">
+  </button><button class="suggestion-card module-card" type="button" data-preview-module="knowledge" data-prompt="Bantu saya memahami dokumen perusahaan yang saya lampirkan atau kutip. Buat ringkasan, temukan kebijakan atau ketentuan penting, bandingkan beberapa dokumen, susun daftar keputusan dan tindak lanjut, serta tunjukkan bagian yang saling bertentangan. Sertakan nama dokumen atau bagian sumber bila tersedia. Jangan mengaku dapat mencari dokumen yang belum saya berikan.">
    <span class="suggestion-icon" aria-hidden="true">▧</span>
    <span><strong>Pengetahuan & Dokumen Perusahaan</strong><small>Ringkas, bandingkan, dan susun informasi</small></span>
   </button></div></details></div>
