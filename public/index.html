@@ -94,101 +94,105 @@
 			.brand-copy strong { font-size: 18px; letter-spacing: -0.5px; }
 			.brand-copy small { margin-top: 4px; color: var(--muted); font-size: 10px; font-weight: 600; letter-spacing: .015em; }
 
-			.parent-company-bridge {
-				width: min(1160px, 100%);
-				margin: 0 auto 13px;
-				padding: 13px 16px 12px;
-				border: 1px solid #e0e7f2;
-				border-radius: 15px;
-				background: rgba(255,255,255,.88);
-				box-shadow: 0 7px 22px rgba(18,35,66,.035);
-			}
-			.parent-company-top {
+			.parent-company-nav {
 				display: flex;
 				align-items: center;
-				justify-content: space-between;
-				gap: 16px;
+				gap: 8px;
+				margin-left: auto;
+				padding: 0 14px;
+				border-left: 1px solid #e6eaf2;
+				border-right: 1px solid #e6eaf2;
 			}
-			.parent-company-identity {
-				min-width: 0;
-				display: flex;
-				align-items: center;
-				gap: 11px;
-			}
-			.parent-company-mark {
-				position: relative;
-				width: 34px;
-				height: 34px;
-				flex: 0 0 34px;
-				border-radius: 10px;
-				background: #091426;
-				box-shadow: inset 0 0 0 1px rgba(255,255,255,.12);
-			}
-			.parent-company-mark::before, .parent-company-mark::after {
-				content: "";
-				position: absolute;
-				width: 12px;
-				height: 12px;
-				border: 2px solid #55d9e8;
-				border-radius: 50%;
-			}
-			.parent-company-mark::before { left: 7px; top: 8px; }
-			.parent-company-mark::after { right: 6px; bottom: 7px; border-color: #9c8aff; }
-			.parent-company-copy { display: grid; min-width: 0; gap: 2px; }
-			.parent-company-eyebrow {
-				color: #536dfe;
-				font-size: 9px;
-				font-weight: 800;
-				letter-spacing: .11em;
-			}
-			.parent-company-copy strong { color: #172238; font-size: 13px; line-height: 1.35; }
-			.parent-company-copy p { margin: 0; color: #6d7a90; font-size: 11px; line-height: 1.45; }
-			.parent-company-actions { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
-			.parent-home-link, .parent-services-link {
+			.parent-site-link, .parent-services-menu > summary {
 				display: inline-flex;
 				align-items: center;
 				justify-content: center;
 				gap: 7px;
 				min-height: 36px;
-				padding: 8px 12px;
+				padding: 8px 10px;
+				border: 1px solid transparent;
 				border-radius: 9px;
+				color: #34415b;
 				font-size: 11px;
 				font-weight: 750;
 				text-decoration: none;
 				white-space: nowrap;
-				transition: background .18s, border-color .18s, transform .18s;
+				cursor: pointer;
+				list-style: none;
+				transition: background .18s, border-color .18s, color .18s;
 			}
-			.parent-home-link {
-				border: 1px solid #d7dfed;
+			.parent-site-link {
+				border-color: #dce3f1;
 				background: #fff;
 				color: #263753;
 			}
-			.parent-home-link:hover { border-color: #aebff5; background: #f6f8ff; transform: translateY(-1px); }
-			.parent-services-link { color: #5268e8; }
-			.parent-services-link:hover { background: #f1f3ff; }
-			.parent-service-list {
-				display: flex;
-				flex-wrap: wrap;
-				align-items: center;
-				gap: 6px;
-				margin: 10px 0 0 45px;
-				padding-top: 9px;
-				border-top: 1px solid #edf0f6;
+			.parent-site-link:hover { border-color: #b9c7ef; background: #f7f9ff; color: #4357d6; }
+			.parent-services-menu { position: relative; }
+			.parent-services-menu > summary::-webkit-details-marker { display: none; }
+			.parent-services-menu > summary::marker { content: ""; }
+			.parent-services-menu > summary:hover,
+			.parent-services-menu[open] > summary { background: #f2f5ff; color: #4357d6; }
+			.parent-services-chevron {
+				width: 7px;
+				height: 7px;
+				margin: -3px 1px 0 2px;
+				border-right: 1.7px solid currentColor;
+				border-bottom: 1.7px solid currentColor;
+				transform: rotate(45deg);
+				transition: transform .18s;
 			}
-			.parent-service-label { margin-right: 2px; color: #8490a4; font-size: 10px; font-weight: 700; }
-			.parent-service-list a {
-				display: inline-flex;
-				padding: 4px 8px;
-				border: 1px solid #e8ecf4;
-				border-radius: 999px;
-				background: #fbfcff;
-				color: #53627b;
-				font-size: 10px;
+			.parent-services-menu[open] .parent-services-chevron { margin-top: 4px; transform: rotate(225deg); }
+			.parent-services-dropdown {
+				position: absolute;
+				z-index: 80;
+				top: calc(100% + 10px);
+				right: 0;
+				width: min(320px, calc(100vw - 28px));
+				padding: 13px;
+				border: 1px solid #e0e6f0;
+				border-radius: 14px;
+				background: #fff;
+				box-shadow: 0 18px 45px rgba(18, 35, 66, .16);
+			}
+			.parent-services-heading {
+				display: block;
+				margin: 1px 3px 10px;
+				color: #7c879b;
+				font-size: 9px;
+				font-weight: 800;
+				letter-spacing: .1em;
+			}
+			.parent-services-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+			.parent-services-grid a {
+				display: flex;
+				align-items: center;
+				min-height: 39px;
+				padding: 8px 9px;
+				border-radius: 8px;
+				background: #f7f9fc;
+				color: #34415b;
+				font-size: 11px;
+				font-weight: 600;
 				line-height: 1.4;
 				text-decoration: none;
+				transition: background .18s, color .18s;
 			}
-			.parent-service-list a:hover { border-color: #cbd5ff; background: #f2f4ff; color: #4357d6; }
-			.parent-home-link:focus-visible, .parent-services-link:focus-visible, .parent-service-list a:focus-visible {
+			.parent-services-grid a:hover { background: #eef1ff; color: #4357d6; }
+			.parent-services-footer {
+				display: flex;
+				justify-content: space-between;
+				align-items: center;
+				gap: 8px;
+				margin-top: 10px;
+				padding: 10px 3px 0;
+				border-top: 1px solid #edf0f5;
+				color: #7c879b;
+				font-size: 10px;
+			}
+			.parent-services-footer a { color: #536dfe; font-weight: 750; text-decoration: none; }
+			.parent-services-footer a:hover { text-decoration: underline; }
+			.parent-site-link:focus-visible, .parent-services-menu > summary:focus-visible,
+			.parent-services-grid a:focus-visible, .parent-services-footer a:focus-visible {
 				outline: 3px solid #55d9e8;
 				outline-offset: 2px;
 			}
@@ -1037,14 +1041,19 @@
 			}
 
 			@media (max-width: 760px) {
-				.parent-company-bridge { margin-bottom: 10px; padding: 11px 12px; }
-				.parent-company-top { align-items: flex-start; flex-direction: column; gap: 10px; }
-				.parent-company-actions { width: 100%; flex-wrap: wrap; }
-				.parent-home-link { flex: 1 1 auto; }
-				.parent-services-link { flex: 0 0 auto; }
-				.parent-service-list { margin-left: 0; gap: 5px; }
-				.parent-service-label { flex-basis: 100%; }
-				.parent-service-list a { font-size: 9px; }
+				.topbar { flex-wrap: wrap; row-gap: 9px; padding: 10px 0; }
+				.brand { flex: 1 1 220px; }
+				.parent-company-nav {
+					order: 3;
+					width: 100%;
+					margin: 0;
+					padding: 8px 0 0;
+					border: 0;
+					border-top: 1px solid #e6eaf2;
+				}
+				.parent-site-link, .parent-services-menu > summary { min-height: 33px; padding: 7px 9px; }
+				.parent-services-dropdown { left: 0; right: auto; }
+				.topbar-actions { margin-left: auto; }
 			}
 			@media (max-width: 640px) {
 				body { padding: 0 10px 17px; }
@@ -1152,9 +1161,30 @@
 				<span class="brand-mark" aria-hidden="true"></span>
 				<span class="brand-copy">
 					<strong>TWIN AI</strong>
-					<small>Business &amp; Enterprise AI Assistant · by Twin Energetic</small>
+					<small>Business &amp; Enterprise AI Assistant · Produk Twin Energetic</small>
 				</span>
 			</a>
+			<nav class="parent-company-nav" aria-label="Navigasi Twin Energetic">
+				<a class="parent-site-link" href="https://twinenergetic.pages.dev/" aria-label="Kembali ke situs utama Twin Energetic">← Situs utama</a>
+				<details class="parent-services-menu">
+					<summary>Layanan <span class="parent-services-chevron" aria-hidden="true"></span></summary>
+					<div class="parent-services-dropdown">
+						<span class="parent-services-heading">LAYANAN TWIN ENERGETIC</span>
+						<div class="parent-services-grid">
+							<a href="https://twinenergetic.pages.dev/#layanan">Aplikasi bisnis &amp; kasir</a>
+							<a href="https://twinenergetic.pages.dev/#layanan">Otomasi proses kerja</a>
+							<a href="https://twinenergetic.pages.dev/#layanan">Solusi &amp; integrasi AI</a>
+							<a href="https://twinenergetic.pages.dev/#layanan">Excel, Google Sheets &amp; AppSheet</a>
+							<a href="https://twinenergetic.pages.dev/#layanan">Website &amp; web application</a>
+							<a href="https://twinenergetic.pages.dev/#layanan">Sistem laporan &amp; dashboard</a>
+						</div>
+						<div class="parent-services-footer">
+							<span>Bagian dari Twin Energetic</span>
+							<a href="https://twinenergetic.pages.dev/#layanan">Lihat semua layanan ↗</a>
+						</div>
+					</div>
+				</details>
+			</nav>
 			<div class="topbar-actions">
 				<button class="account-toggle" id="auth-toggle" type="button">Masuk</button>
 				<button class="history-toggle" id="history-toggle" type="button" aria-controls="history-sidebar" aria-expanded="false">
@@ -1166,31 +1196,6 @@
 			</div>
 		</header>
 
-		<section class="parent-company-bridge" aria-label="Twin Energetic, perusahaan induk TWIN AI">
-			<div class="parent-company-top">
-				<div class="parent-company-identity">
-					<span class="parent-company-mark" aria-hidden="true"></span>
-					<div class="parent-company-copy">
-						<span class="parent-company-eyebrow">BAGIAN DARI TWIN ENERGETIC</span>
-						<strong>Solusi digital untuk bisnis dan organisasi</strong>
-						<p>TWIN AI adalah salah satu produk. Twin Energetic juga menyediakan layanan teknologi dan pengembangan sistem bisnis.</p>
-					</div>
-				</div>
-				<nav class="parent-company-actions" aria-label="Navigasi situs Twin Energetic">
-					<a class="parent-home-link" href="https://twinenergetic.pages.dev/" aria-label="Kembali ke situs utama Twin Energetic">← Kembali ke situs utama</a>
-					<a class="parent-services-link" href="https://twinenergetic.pages.dev/#layanan">Lihat semua layanan ↗</a>
-				</nav>
-			</div>
-			<div class="parent-service-list" aria-label="Layanan Twin Energetic">
-				<span class="parent-service-label">Layanan Twin Energetic:</span>
-				<a href="https://twinenergetic.pages.dev/#layanan">Aplikasi bisnis &amp; kasir</a>
-				<a href="https://twinenergetic.pages.dev/#layanan">Otomasi proses kerja</a>
-				<a href="https://twinenergetic.pages.dev/#layanan">Solusi &amp; integrasi AI</a>
-				<a href="https://twinenergetic.pages.dev/#layanan">Excel, Google Sheets &amp; AppSheet</a>
-				<a href="https://twinenergetic.pages.dev/#layanan">Website &amp; web application</a>
-				<a href="https://twinenergetic.pages.dev/#layanan">Sistem laporan &amp; dashboard</a>
-			</div>
-		</section>
 
 		<div class="history-backdrop" id="history-backdrop"></div>
 		<aside class="history-sidebar" id="history-sidebar" aria-label="Riwayat percakapan" aria-hidden="true">
